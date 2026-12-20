@@ -1,13 +1,19 @@
 {
-  "name": "tiny-parachute-room",
+  "name": "giant-bedroom-war-film",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "events": "node scripts/dump_events.mjs",
+    "audio": "python3 scripts/make_audio.py",
+    "render:film": "bash scripts/render_all.sh",
+    "finalize": "bash scripts/finalize.sh"
   },
   "dependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "puppeteer-core": "^26.3.0",
     "three": "^0.180.0"
   },
   "devDependencies": {

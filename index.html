@@ -1,97 +1,70 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101518" />
-    <title>مظلة منديليّة — مشهد ثلاثي الأبعاد</title>
-  </head>
-  <body>
-    <div id="app">
-      <header class="topbar">
-        <a class="brand" href="#library" id="brandHome" aria-label="مكتبة المشاهد">
-          <span class="brand-mark"><i></i><i></i><i></i></span>
-          <span>STUDIO <b>04</b></span>
-        </a>
-        <div class="project"><span class="live-dot"></span><span id="projectLabel">استوديو المشاهد التفاعلية</span><span class="project-divider"></span><span class="muted" id="projectCount">01 مشهد</span></div>
-        <div class="top-actions"><button class="header-link hidden" id="backToLibrary">⌂ <span>مكتبة المشاهد</span></button><button class="header-link hidden" id="filesButton">▤ <span>ملفات المشروع</span></button><span class="saved"><span class="check">✓</span> <span id="saveStatus">جاهز</span></span><button class="icon-button" id="fullscreenBtn" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button></div>
-      </header>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>حرب الغرفة العملاقة — فيلم ثلاثي الأبعاد · ٥ دقائق</title>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>FILM <b>7200</b></span></div>
+    <div class="project"><span class="live-dot"></span><span>حرب الغرفة العملاقة — فيلم حرب مصغّر</span><span class="project-divider"></span><span class="muted">Three.js · ٣٠٠ ثانية · ٢٤ FPS</span></div>
+    <div class="top-actions"><span class="saved"><span class="check">✓</span> تصيير حتمي — بذرة ثابتة</span></div>
+  </header>
 
-      <main class="library-view" id="libraryView">
-        <section class="library-intro">
-          <div class="intro-copy"><span class="eyebrow"><i class="intro-dot"></i> مساحة العمل · THREE.JS</span><h1>من الفكرة إلى <em>المشهد.</em></h1><p>مكتبة موحّدة لبناء المشاهد التفاعلية، معاينتها، وتصديرها.</p></div>
-          <button class="new-scene-button" id="newSceneBtn"><span>＋</span> مشهد جديد</button>
-          <div class="intro-mark"><span>3D</span><i></i><i></i><i></i></div>
-        </section>
-        <section class="library-content">
-          <div class="library-toolbar"><div><span class="library-kicker">المشاريع</span><h2>مكتبة المشاهد <span id="libraryCount">01</span></h2></div><label class="search-box"><span>⌕</span><input id="sceneSearch" type="search" placeholder="ابحث في مشاهدك…" aria-label="ابحث في المشاهد"><kbd>⌘ K</kbd></label></div>
-          <div class="library-filters"><div class="filter-group"><button class="filter-chip active" data-filter="all">الكل <span id="allCount">01</span></button><button class="filter-chip" data-filter="ready">جاهز للمعاينة</button><button class="filter-chip" data-filter="draft">مسودات</button></div><div class="sort-label">مرتبة حسب <b>آخر تعديل</b> <span>⌄</span></div></div>
-          <div class="scene-grid" id="sceneGrid"></div>
-          <div class="library-footer"><div class="library-foot-note"><span class="brand-mark small-mark"><i></i><i></i><i></i></span><span>كل مشهد مشروع مستقل بملفاته وإعداداته.</span></div><span class="library-foot-meta">WORKSPACE · LOCAL PROJECTS</span></div>
-        </section>
-      </main>
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="side-heading"><div><span class="eyebrow">لوحة الفيلم</span><h1>حرب الغرفة العملاقة</h1></div></div>
+      <div class="scene-tag"><span class="tag-icon">◈</span><span>غرفة نوم ٤٠٠×٥٠٠×٢٨٠ سم</span><span class="tag-count">7200 إطار</span></div>
+      <div class="rule"></div>
+      <div class="section-title"><span>المراحل الدرامية الخمس</span><span class="frame-total">05:00</span></div>
+      <div class="shot-list">
+        <button class="shot phase active" data-jump="0"><span class="shot-number">01</span><span class="shot-copy"><b>اكتشاف ساحة المعركة</b><small>٠:٠٠ – ١:٠٠ · كشف واسع وماكرو</small></span><span class="shot-arrow">↗</span></button>
+        <button class="shot phase" data-jump="1440"><span class="shot-number">02</span><span class="shot-copy"><b>بداية الاشتباك</b><small>١:٠٠ – ٢:٠٠ · أولى الطلقات وسقوط أول</small></span><span class="shot-arrow">↗</span></button>
+        <button class="shot phase" data-jump="2880"><span class="shot-number">03</span><span class="shot-copy"><b>انتشار الحرب</b><small>٢:٠٠ – ٣:٠٠ · تحت السرير والمكتب</small></span><span class="shot-arrow">↗</span></button>
+        <button class="shot phase" data-jump="4320"><span class="shot-number">04</span><span class="shot-copy"><b>تحوّل الموازين</b><small>٣:٠٠ – ٤:٠٠ · إخلاء جريح وانفجار فاصل</small></span><span class="shot-arrow">↗</span></button>
+        <button class="shot phase" data-jump="5760"><span class="shot-number">05</span><span class="shot-copy"><b>المواجهة النهائية</b><small>٤:٠٠ – ٥:٠٠ · القائدان والانسحاب الواسع</small></span><span class="shot-arrow">↗</span></button>
+      </div>
+      <div class="rule"></div>
+      <div class="section-title"><span>الفصائل — ارتفاع الجندي ١٠ سم</span><span class="tiny-count">10</span></div>
+      <div class="object-list">
+        <div class="object-row"><span class="swatch swatch-red"></span><span>الفريق الأحمر — قائد + ٤</span><span class="dimension">RED</span></div>
+        <div class="object-row"><span class="swatch swatch-blue"></span><span>الفريق الأزرق — قائد + ٤</span><span class="dimension">BLUE</span></div>
+        <div class="object-row"><span class="swatch swatch-white"></span><span>أدوار: قيادة · بنادق · ثقيل · إسعاف</span><span class="dimension">RIG</span></div>
+        <div class="object-row"><span class="swatch swatch-gray"></span><span>تضاريس: سرير · سجادة · مكتب · أغراض</span><span class="dimension">400×500</span></div>
+      </div>
+      <div class="rule"></div>
+      <div class="section-title"><span>تصدير تسلسل إطارات PNG</span></div>
+      <div class="exp-row"><label>من <input id="expFrom" type="number" value="0" min="0" max="7199"></label><label>إلى <input id="expTo" type="number" value="239" min="0" max="7199"></label></div>
+      <p class="exp-note">الإنتاج السينمائي الكامل (٧٢٠٠ إطار + صوت + MP4) يتم بأمر <span dir="ltr">npm run render:film</span> — راجع README.</p>
+      <div class="sidebar-bottom"><span class="render-status"><i></i> جاهز للتصيير</span><span>THREE.JS · WEBGL</span></div>
+    </aside>
 
-      <main class="workspace hidden" id="editorView">
-        <aside class="sidebar">
-          <div class="side-heading"><div><span class="eyebrow">لوحة المشهد</span><h1 id="editorTitle">مظلة منديليّة</h1></div><button class="more" aria-label="المزيد">···</button></div>
-          <div class="scene-tag"><span class="tag-icon">◈</span><span>غرفة النوم</span><span class="tag-count">3 لقطات</span></div>
-          <div class="rule"></div>
-          <div class="section-title"><span>تسلسل اللقطات</span><span class="frame-total">300 إطار</span></div>
-          <div class="shot-list">
-            <button class="shot active" data-frame="0"><span class="shot-number">01</span><span class="shot-copy"><b>حافة السرير</b><small>منخفضة · واسعة · دوران</small></span><span class="shot-arrow">↗</span></button>
-            <button class="shot" data-frame="96"><span class="shot-number">02</span><span class="shot-copy"><b>الهبوط والمظلة</b><small>تتبّع مائل · قطع سفلي</small></span><span class="shot-arrow">↗</span></button>
-            <button class="shot" data-frame="216"><span class="shot-number">03</span><span class="shot-copy"><b>الارتطام والتدحرج</b><small>قريبة من السجادة · ثبات</small></span><span class="shot-arrow">↗</span></button>
-          </div>
-          <div class="rule"></div>
-          <div class="section-title"><span>العناصر</span><span class="tiny-count">04</span></div>
-          <div class="object-list">
-            <div class="object-row"><span class="swatch swatch-red"></span><span>الشخصية الصغيرة</span><span class="dimension">10 سم</span></div>
-            <div class="object-row"><span class="swatch swatch-white"></span><span>المنديل / المظلة</span><span class="dimension">مسطّح</span></div>
-            <div class="object-row"><span class="swatch swatch-blue"></span><span>نقطة الهبوط</span><span class="dimension">سجادة</span></div>
-            <div class="object-row"><span class="swatch swatch-gray"></span><span>الغرفة والأثاث</span><span class="dimension">400 × 500</span></div>
-          </div>
-          <div class="rule"></div>
-          <div class="section-title"><span>مقياس البيئة</span><span class="scale-indicator">1:1</span></div>
-          <div class="room-specs"><div><b>400</b><span>عرض</span></div><div><b>500</b><span>عمق</span></div><div><b>280</b><span>ارتفاع</span></div><small>جميع الأبعاد بالسنتيمتر</small></div>
-          <div class="rule settings-rule"></div>
-          <div class="section-title"><span>إعدادات الحركة</span><button class="reset-settings" id="resetSettings">إعادة ضبط</button></div>
-          <div class="edit-controls">
-            <label class="control-row"><span>ارتفاع القفزة</span><span><b id="jumpValue">11</b><small>سم</small></span><input id="jumpHeight" type="range" min="4" max="24" value="11"></label>
-            <label class="control-row"><span>تمايل المظلة</span><span><b id="swayValue">100</b><small>%</small></span><input id="swayAmount" type="range" min="0" max="200" value="100"></label>
-            <label class="control-row"><span>وميض المصباح</span><span><b id="flickerValue">100</b><small>%</small></span><input id="flickerAmount" type="range" min="0" max="200" value="100"></label>
-          </div>
-          <div class="sidebar-bottom"><span class="render-status"><i></i> جاهز للتصيير</span><span>THREE.JS · WEBGL</span></div>
-        </aside>
-
-        <section class="stage-column">
-          <div class="stage-toolbar"><div class="view-label"><span class="view-dot"></span><span id="shotLabel">01 — حافة السرير</span><span class="toolbar-sep"></span><span class="muted">منظور الكاميرا</span></div><div class="view-tools"><span class="resolution">1280 <i>×</i> 720</span><button class="icon-button stage-full" id="stageFullscreen" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button></div></div>
-          <div class="stage-wrap" id="stageWrap">
-            <div class="stage-canvas" id="stageCanvas"></div>
-            <div class="canvas-grain"></div>
-            <div class="stage-hud"><span class="hud-pill"><i></i> عرض حيّ</span><span class="hud-right">غرفة النوم <span>·</span> مقياس حقيقي</span></div>
-            <div class="camera-label"><span class="camera-glyph">◉</span><span id="cameraName">CAM 01</span><span class="camera-rule"></span><span>24 FPS</span></div>
-            <div class="corner corner-tl"></div><div class="corner corner-tr"></div><div class="corner corner-bl"></div><div class="corner corner-br"></div>
-            <button class="play-overlay" id="bigPlay" aria-label="تشغيل المشهد"><span>▶</span></button>
-            <div class="export-overlay hidden" id="exportOverlay"><span class="export-spinner"></span><b>يتم تسجيل الإطارات</b><span id="exportProgress">0 / 300</span></div>
-          </div>
-          <div class="transport">
-            <button class="transport-button" id="restartBtn" title="إلى البداية">↺</button>
-            <button class="play-button" id="playBtn" title="تشغيل / إيقاف"><span id="playIcon">▶</span></button>
-            <button class="transport-button stop-button" id="stopBtn" title="إيقاف">■</button>
-            <div class="time-readout"><b id="currentFrame">000</b><span> / </span><span>300</span><small>إطار</small></div>
-            <div class="timeline" id="timeline" role="slider" aria-label="الإطار الحالي" tabindex="0"><div class="timeline-track"><span class="timeline-progress" id="timelineProgress"></span><i class="shot-marker marker-one"></i><i class="shot-marker marker-two"></i><i class="shot-marker marker-three"></i><span class="playhead" id="playhead"></span></div><div class="timeline-labels"><span>01 · حافة السرير</span><span>02 · الهبوط</span><span>03 · الارتطام</span></div></div>
-            <div class="fps-select"><span>24</span><small>FPS</small><span class="chevron">⌄</span></div>
-          </div>
-          <div class="bottom-bar"><div class="hint"><span class="hint-key">اسحب</span><span>المؤشر للتنقل بين الإطارات</span></div><div class="bottom-right"><span>WebGL Renderer</span><span class="bottom-divider"></span><span id="renderSize">1280 × 720</span></div></div>
-        </section>
-      </main>
-      <button class="export-button hidden" id="exportBtn"><span class="export-icon">↓</span><span>تصدير الفيديو</span><span class="export-format">WEBM</span></button>
-      <section class="modal-backdrop hidden" id="sceneModal" aria-modal="true" role="dialog" aria-labelledby="sceneModalTitle"><div class="modal-card"><button class="modal-close" data-close="sceneModal" aria-label="إغلاق">×</button><span class="eyebrow">مكتبة المشاهد</span><h2 id="sceneModalTitle">مشهد جديد</h2><p id="sceneModalHint">ابدأ مشروعاً جديداً وأضف تفاصيله إلى مكتبتك.</p><label class="form-field">عنوان المشهد<input id="sceneNameInput" maxlength="60" placeholder="مثال: مطاردة في الممر"></label><label class="form-field">وصف مختصر<textarea id="sceneDescriptionInput" rows="3" maxlength="180" placeholder="اكتب فكرة المشهد أو ملاحظات الإنتاج…"></textarea></label><div class="form-actions"><button class="secondary-button hidden" id="modalFilesBtn">ملفات المشروع</button><button class="secondary-button" data-close="sceneModal">إلغاء</button><button class="primary-button" id="saveSceneBtn">إنشاء المشروع</button></div></div></section>
-      <section class="modal-backdrop hidden" id="videoModal" aria-modal="true" role="dialog" aria-labelledby="videoTitle"><div class="video-modal-card"><div class="video-modal-head"><div><span class="eyebrow">معاينة التصدير</span><h2 id="videoTitle">مظلة منديليّة · WebM</h2></div><button class="modal-close" data-close="videoModal" aria-label="إغلاق">×</button></div><video id="exportedVideo" controls playsinline></video><div class="video-actions"><span id="videoMeta">1280 × 720 · 24 FPS</span><a class="primary-button download-link" id="downloadVideo" download="tiny-parachute-bedroom.webm">↓ تحميل الفيديو</a></div></div></section>
-      <aside class="files-drawer hidden" id="filesDrawer" aria-label="ملفات المشروع"><div class="drawer-head"><div><span class="eyebrow">المصدر والأصول</span><h2>ملفات المشروع</h2></div><div class="drawer-head-actions"><label class="upload-files" for="assetUpload">＋ رفع ملفات</label><input id="assetUpload" type="file" multiple accept=".js,.mjs,.ts,.css,.html,.json,.md,.glsl,.vert,.frag,.glb,.gltf,.png,.jpg,.jpeg,.webp" hidden><button class="modal-close" id="closeFiles" aria-label="إغلاق">×</button></div></div><p class="drawer-description">الشيفرة والملفات التي تبني المشهد وتتحكم في حركته.</p><div class="file-list" id="fileList"></div><div class="file-preview hidden" id="filePreview"><div class="file-preview-head"><span id="previewFileName"></span><button id="closeFilePreview">إغلاق</button></div><pre><code id="previewFileContent"></code></pre></div><div class="drawer-foot">المصدر جزء من المشروع ويمكن تعديله محلياً ثم إعادة بنائه.</div></aside>
-      <div class="drawer-scrim hidden" id="drawerScrim"></div>
-      <div class="toast" id="toast" role="status"></div>
-    </div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+    <section class="stage-column">
+      <div class="stage-toolbar"><div class="view-label"><span class="view-dot"></span><span id="shotLabel">—</span><span class="toolbar-sep"></span><span class="muted">منظور الكاميرا</span></div><div class="view-tools"><span class="resolution">1920 <i>×</i> 1080</span></div></div>
+      <div class="stage-wrap" id="stageWrap">
+        <div class="stage-canvas" id="stageCanvas"></div>
+        <div class="canvas-grain"></div>
+        <div class="stage-hud"><span class="hud-pill"><i></i> عرض حيّ حتمي</span><span class="hud-right">مقياس حقيقي <span>·</span> ١ سم = ١ سم</span></div>
+        <div class="camera-label"><span class="camera-glyph">◉</span><span id="cameraName">CAM 01</span><span class="camera-rule"></span><span>24 FPS</span></div>
+        <div class="corner corner-tl"></div><div class="corner corner-tr"></div><div class="corner corner-bl"></div><div class="corner corner-br"></div>
+        <button class="play-overlay" id="bigPlay" aria-label="تشغيل"><span>▶</span></button>
+        <div class="export-overlay hidden" id="exportOverlay"><span class="export-spinner"></span><b>يتم تصيير الإطارات إطاراً بإطار</b><span id="exportProgress">0 / 0</span></div>
+      </div>
+      <div class="transport">
+        <button class="transport-button" id="restartBtn" title="إلى البداية">↺</button>
+        <button class="play-button" id="playBtn" title="تشغيل / إيقاف"><span id="playIcon">▶</span></button>
+        <button class="transport-button stop-button" id="stopBtn" title="إيقاف">■</button>
+        <div class="time-readout"><b id="currentFrame">0000</b><span> / </span><span>7199</span><small>إطار</small><span id="timecode" dir="ltr">00:00.00</span></div>
+        <div class="timeline" id="timeline" role="slider" aria-label="الإطار الحالي" tabindex="0"><div class="timeline-track"><span class="timeline-progress" id="timelineProgress"></span><i class="shot-marker marker-one"></i><i class="shot-marker marker-two"></i><i class="shot-marker marker-three"></i><span class="playhead" id="playhead"></span></div><div class="timeline-labels"><span>اكتشاف</span><span>اشتباك</span><span>انتشار</span><span>تحوّل</span><span>نهاية</span></div></div>
+        <div class="fps-select"><span>24</span><small>FPS</small></div>
+      </div>
+      <div class="bottom-bar"><div class="hint"><span class="hint-key">اسحب</span><span>للتنقل بحرية بين أي إطار من ٧٢٠٠ — دون تشغيل ما قبله</span></div><div class="bottom-right"><span id="specLine">—</span></div></div>
+    </section>
+  </main>
+  <button class="export-button" id="exportBtn"><span class="export-icon">↓</span><span>تصيير نطاق إطارات</span><span class="export-format">PNG SEQ</span></button>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
 </html>

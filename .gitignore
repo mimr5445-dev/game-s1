@@ -1,3 +1,9 @@
 node_modules/
 dist/
 .DS_Store
+render/seg*.mp4
+render/seg*.log
+render/concat.txt
+node_modules/
+dist/
+render/soundtrack.wav
