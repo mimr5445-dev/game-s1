@@ -11,6 +11,9 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@sparticuz/chromium": "^158.0.1",
+    "playwright": "^1.66.1",
     "vite": "^7.1.12"
   }
 }

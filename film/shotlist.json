@@ -1,0 +1,217 @@
+{
+  "title": "Sands and Iron",
+  "title_ar": "الرمال والحديد",
+  "fps": 24,
+  "duration_ms": 600000,
+  "total_frames": 14400,
+  "resolution": { "width": 1920, "height": 1080 },
+  "seed": "sands-and-iron-2011-2026",
+  "color_script": {
+    "stage_0": "#E8D5B0",
+    "stage_1": "#8A8A8A",
+    "stage_2": "#B85C2E",
+    "stage_3": "#3A5A7C",
+    "stage_4": "#1A1A1A",
+    "stage_5": "#FFFFFF"
+  },
+  "palette": {
+    "yemen": "#C8102E",
+    "saudi": "#006C35",
+    "neighbors": "#3A3A3A",
+    "ocean": "#0A1628",
+    "civilians": "#B0B0B0",
+    "explosion_fire": "#FFB000",
+    "explosion_flash": "#FFFFFF",
+    "black_figure": "#0A0A0A"
+  },
+  "piano_notes_ms": [135000, 360000, 510000, 595000],
+  "shots": [
+    {
+      "id": "0A", "act": 0, "start_ms": 0, "end_ms": 15000, "stage": 5,
+      "camera": "space-static", "lens_mm": 50, "shake_deg": 0,
+      "motivation": "Scale / awe",
+      "action": "Black. Earth rotates in from darkness. Yemen is a single glowing red point. Camera pushes in slowly (dolly 0.15 u/s).",
+      "transition_out": "cut",
+      "events": []
+    },
+    {
+      "id": "0B", "act": 0, "start_ms": 15000, "end_ms": 40000, "stage": 5,
+      "camera": "hyper-zoom", "lens_mm": 14, "shake_deg": 0,
+      "motivation": "Acceleration of history",
+      "action": "Camera accelerates exponentially toward Yemen (ease-in-quint). Sub-bass riser 20-60Hz.",
+      "transition_out": "white-flash-3f",
+      "events": [
+        { "type": "white_flash", "frames": [957, 958, 959], "note": "exactly 3 frames of pure #FFFFFF at end of 0B" }
+      ]
+    },
+    {
+      "id": "1A", "act": 1, "start_ms": 40000, "end_ms": 80000, "stage": 0,
+      "camera": "orbit-handheld", "lens_mm": 28, "shake_deg": 0.15,
+      "motivation": "Witnessing",
+      "action": "Sana'a 2011. Crowd of 800 flat grey #B0B0B0 instanced capsules. One red figure #C8102E at the podium. Camera orbits slowly counterclockwise, handheld shake 0.15 deg.",
+      "transition_out": "match-cut",
+      "events": []
+    },
+    {
+      "id": "1B", "act": 1, "start_ms": 80000, "end_ms": 110000, "stage": 0,
+      "camera": "orbit-handheld", "lens_mm": 28, "shake_deg": 0.15,
+      "motivation": "Deja vu / betrayal",
+      "action": "IDENTICAL camera position and framing, 3 years later. Flags changed (red/white/black). Red figure gone. Crowd larger (extra instances occluded from match-cut angle). Frame 1A-end and 1B-start pixel-identical except flags.",
+      "transition_out": "fade-black-1.0s",
+      "events": []
+    },
+    {
+      "id": "1C", "act": 1, "start_ms": 110000, "end_ms": 150000, "stage": 1,
+      "camera": "orbital-ortho", "lens_mm": null, "shake_deg": 0,
+      "motivation": "Geopolitical abstraction",
+      "action": "Orbital map view, slow rotation. Black shadow spreads from north to south on the Yemen map (Sana'a falls) over 30s with easeInOutQuad. Single low piano note at 2:15 (135000ms).",
+      "transition_out": "cut",
+      "events": [
+        { "type": "shadow_spread", "start_ms": 115000, "end_ms": 145000, "duration_ms": 30000, "easing": "easeInOutQuad" }
+      ]
+    },
+    {
+      "id": "2A", "act": 2, "start_ms": 150000, "end_ms": 210000, "stage": 2,
+      "camera": "orbital-persp", "lens_mm": 35, "shake_deg": 0,
+      "motivation": "Cause -> effect",
+      "action": "Orbital, Yemen AND Saudi Arabia framed together. Camera holds. At 2:45 (165000ms) a red beam fires from Riyadh arcing toward Sana'a, 12s travel. Camera follows beam tip with smooth lookAt lerp. Impact at 2:57 (177000ms): explosion 1, largest in film. Bloom max, chromatic aberration 0.002 for exactly 4 frames.",
+      "transition_out": "hard-cut-to-silence",
+      "events": [
+        { "type": "beam", "start_ms": 165000, "impact_ms": 177000, "duration_ms": 12000, "from": "Riyadh", "to": "Sana'a" },
+        { "type": "explosion", "id": "explosion-1", "at_ms": 177000, "scale": 3.0, "chromatic_frames": [4248, 4249, 4250, 4251] }
+      ]
+    },
+    {
+      "id": "2B", "act": 2, "start_ms": 210000, "end_ms": 255000, "stage": 2,
+      "camera": "ground-dutch", "lens_mm": 24, "shake_deg": 0.3, "dutch_deg": 15,
+      "motivation": "Victim's eye",
+      "action": "Ground-level, low angle, Dutch 15 deg. Sana'a street, flat grey buildings. Explosion cascades as a wall of orange #FFB000 geometry. 1.5s silence BEFORE the explosion (210000-211500ms), then sound hits.",
+      "transition_out": "slow-dolly-up",
+      "events": [
+        { "type": "silence", "start_ms": 210000, "end_ms": 211500, "duration_ms": 1500 },
+        { "type": "explosion", "id": "explosion-2b", "at_ms": 211500, "scale": 2.2 }
+      ]
+    },
+    {
+      "id": "2C", "act": 2, "start_ms": 255000, "end_ms": 300000, "stage": 2,
+      "camera": "orbital-ortho", "lens_mm": null, "shake_deg": 0,
+      "motivation": "Siege geometry",
+      "action": "Orbital, slowly rising. Red line traces the Yemen coastline (the blockade) and glows. Cargo ships (grey low-poly) stop moving along the Red Sea. Cut on the moment the last ship stops (295000ms).",
+      "transition_out": "cut",
+      "events": [
+        { "type": "blockade_line", "start_ms": 258000, "end_ms": 268000 },
+        { "type": "ships_stop", "start_ms": 268000, "last_ship_stops_ms": 295000 }
+      ]
+    },
+    {
+      "id": "2D", "act": 2, "start_ms": 300000, "end_ms": 360000, "stage": 2,
+      "camera": "sea-level", "lens_mm": 35, "shake_deg": 0.2,
+      "motivation": "Chaos on the water",
+      "action": "Sea-level, Hodeidah port. Two flat-grey naval shapes collide. Debris particles. Silence before each impact (impacts at 320000ms and 340000ms). Camera on the water surface, bobbing gently (simulated hand-on-boat).",
+      "transition_out": "fade-black-1.0s",
+      "events": [
+        { "type": "collision", "at_ms": 320000 },
+        { "type": "collision", "at_ms": 340000 }
+      ]
+    },
+    {
+      "id": "3A", "act": 3, "start_ms": 360000, "end_ms": 420000, "stage": 3,
+      "camera": "drone-pov", "lens_mm": 14, "shake_deg": 0,
+      "motivation": "God's-eye terror",
+      "action": "Drone POV, high altitude, looking straight down (90 deg). Single grey drone silhouette over flat sand #E8D5B0. White flight-path line drawn. At 6:40 (400000ms) the drone fires; camera attaches to missile nose for 8s of falling. Impact at 6:48 (408000ms): explosion 3 (Abqaiq 2019). White flash, 2 frames.",
+      "transition_out": "white-flash-2f",
+      "events": [
+        { "type": "missile", "fire_ms": 400000, "impact_ms": 408000, "duration_ms": 8000 },
+        { "type": "explosion", "id": "explosion-3", "at_ms": 408000, "scale": 2.6 },
+        { "type": "white_flash", "frames": [9792, 9793], "note": "exactly 2 frames of pure #FFFFFF at impact" }
+      ]
+    },
+    {
+      "id": "3B", "act": 3, "start_ms": 420000, "end_ms": 465000, "stage": 3,
+      "camera": "ground-static", "lens_mm": 50, "shake_deg": 0,
+      "motivation": "Stagnation",
+      "action": "Static, ground-level, medium shot, tripod. Marib 2020 trench warfare. Nothing moves for 10 seconds. Then a single grey figure crawls 2 meters (430000-434000ms). Then stillness again. One distant crack at 7:20 (440000ms).",
+      "transition_out": "hard-cut",
+      "events": [
+        { "type": "crawl", "start_ms": 430000, "end_ms": 434000, "distance_m": 2 },
+        { "type": "distant_crack", "at_ms": 440000 }
+      ]
+    },
+    {
+      "id": "3C", "act": 3, "start_ms": 465000, "end_ms": 510000, "stage": 3,
+      "camera": "dolly-up", "lens_mm": 35, "shake_deg": 0,
+      "motivation": "Release",
+      "action": "Slow dolly up from 2m to 500m altitude above Yemen. The 2022 truce. Zero sound for 5 full seconds (475000-480000ms). Then a single low string swell fades in.",
+      "transition_out": "cut",
+      "events": [
+        { "type": "silence", "start_ms": 475000, "end_ms": 480000, "duration_ms": 5000 },
+        { "type": "string_swell", "start_ms": 480000, "end_ms": 510000 }
+      ]
+    },
+    {
+      "id": "4A", "act": 4, "start_ms": 510000, "end_ms": 555000, "stage": 4,
+      "camera": "underwater", "lens_mm": 28, "shake_deg": 0.1,
+      "motivation": "Muffled horror",
+      "action": "Underwater, looking UP at the surface. Red Sea 2023-2024. Ships' silhouettes above the water. A missile hits the water surface at 530000ms - the explosion is seen refracting through the water, distorted, muffled sound. Camera stays submerged.",
+      "transition_out": "fade-black-0.5s",
+      "events": [
+        { "type": "explosion", "id": "explosion-4a", "at_ms": 530000, "scale": 2.0, "underwater": true }
+      ]
+    },
+    {
+      "id": "4B", "act": 4, "start_ms": 555000, "end_ms": 580000, "stage": 4,
+      "camera": "ground-static", "lens_mm": 35, "shake_deg": 0,
+      "motivation": "Aftermath",
+      "action": "Ground-level, wide, static. 2026. A destroyed city. One black figure #0A0A0A stands alone in center frame. Nothing moves except slow wind particles. No sound.",
+      "transition_out": "slow-zoom-out",
+      "events": []
+    },
+    {
+      "id": "5A", "act": 5, "start_ms": 580000, "end_ms": 595000, "stage": 5,
+      "camera": "space-static", "lens_mm": 50, "shake_deg": 0,
+      "motivation": "Return to scale",
+      "action": "Zoom-out to space. From the black figure the camera pulls back exponentially: city -> region -> planet. The exact Earth from 0A appears, but Yemen is dark (no glowing point). The planet keeps rotating.",
+      "transition_out": "cut-to-black",
+      "events": []
+    },
+    {
+      "id": "5B", "act": 5, "start_ms": 595000, "end_ms": 600000, "stage": 5,
+      "camera": "black", "lens_mm": null, "shake_deg": 0,
+      "motivation": "Silence, held",
+      "action": "Pure black. Nothing. Single resonant hum fades. Final frame (frames/14400.png) must be pure black.",
+      "transition_out": "end",
+      "events": []
+    }
+  ],
+  "audio_cues": [
+    { "shot": "0A", "start_ms": 0, "end_ms": 15000, "type": "silence" },
+    { "shot": "0B", "start_ms": 15000, "end_ms": 40000, "type": "sub_bass_riser", "freq_hz": [20, 60] },
+    { "shot": "1A", "start_ms": 40000, "end_ms": 80000, "type": "crowd_murmur", "band_hz": [200, 800] },
+    { "shot": "1B", "start_ms": 80000, "end_ms": 110000, "type": "crowd_murmur_denser", "band_hz": [200, 800] },
+    { "shot": "1C", "start_ms": 110000, "end_ms": 135000, "type": "silence" },
+    { "shot": "1C", "start_ms": 135000, "end_ms": 135000, "type": "piano_note", "note": 1 },
+    { "shot": "2A", "start_ms": 150000, "end_ms": 177000, "type": "silence" },
+    { "shot": "2A", "start_ms": 177000, "end_ms": 182000, "type": "explosion_boom", "layers": ["low_boom", "debris_crackle"] },
+    { "shot": "2B", "start_ms": 210000, "end_ms": 211500, "type": "silence" },
+    { "shot": "2B", "start_ms": 211500, "end_ms": 217000, "type": "explosion_impact" },
+    { "shot": "2C", "start_ms": 255000, "end_ms": 300000, "type": "distant_low_hum" },
+    { "shot": "2D", "start_ms": 300000, "end_ms": 360000, "type": "water_lapping" },
+    { "shot": "2D", "start_ms": 320000, "end_ms": 320000, "type": "impact" },
+    { "shot": "2D", "start_ms": 340000, "end_ms": 340000, "type": "impact" },
+    { "shot": "3A", "start_ms": 360000, "end_ms": 400000, "type": "drone_hum", "freq_hz": 180 },
+    { "shot": "3A", "start_ms": 400000, "end_ms": 408000, "type": "missile_whoosh" },
+    { "shot": "3A", "start_ms": 408000, "end_ms": 413000, "type": "explosion_boom" },
+    { "shot": "3B", "start_ms": 420000, "end_ms": 440000, "type": "silence" },
+    { "shot": "3B", "start_ms": 440000, "end_ms": 440000, "type": "distant_crack" },
+    { "shot": "3B", "start_ms": 440000, "end_ms": 465000, "type": "silence" },
+    { "shot": "3C", "start_ms": 465000, "end_ms": 475000, "type": "wind_fade" },
+    { "shot": "3C", "start_ms": 475000, "end_ms": 480000, "type": "silence" },
+    { "shot": "3C", "start_ms": 480000, "end_ms": 510000, "type": "string_swell" },
+    { "shot": "4A", "start_ms": 510000, "end_ms": 530000, "type": "underwater_ambience" },
+    { "shot": "4A", "start_ms": 530000, "end_ms": 535000, "type": "muffled_boom" },
+    { "shot": "4B", "start_ms": 555000, "end_ms": 580000, "type": "wind", "band_hz": [400, 1200] },
+    { "shot": "5A", "start_ms": 580000, "end_ms": 595000, "type": "silence" },
+    { "shot": "5B", "start_ms": 595000, "end_ms": 595000, "type": "piano_note", "note": 4 },
+    { "shot": "5B", "start_ms": 595000, "end_ms": 600000, "type": "resonant_hum_fade" }
+  ]
+}

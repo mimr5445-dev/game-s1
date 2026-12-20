@@ -1,3 +1,7 @@
 node_modules/
 dist/
 .DS_Store
+
+# Film render artifacts (regenerable via film/render.mjs; too large for git)
+film/frames/
+film/*.mp4
