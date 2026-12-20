@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "film:preview": "vite --port 5173",
+    "film:validate": "node film/validate.mjs",
+    "film:render": "node film/render.mjs",
+    "film:build": "bash film/build_video.sh"
   },
   "dependencies": {
     "three": "^0.180.0"

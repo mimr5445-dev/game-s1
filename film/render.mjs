@@ -15,7 +15,7 @@
 // Requires: npm i -D playwright (a Playwright Chromium, or the bundled
 // @sparticuz/chromium fallback used automatically by film/browser.mjs).
 // ============================================================================
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
@@ -47,9 +47,15 @@ await page.evaluate(() => window.__filmReady);
 
 const t0 = Date.now();
 for (let f = start; f < end; f++) {
-  await page.evaluate((frame) => window.__renderFrame(frame), f);
+  // Direct canvas readback (preserveDrawingBuffer is on) instead of CDP
+  // Page.captureScreenshot: the compositor can serve a STALE frame under
+  // CPU load, which would break frame N determinism. Readback is pure.
+  const dataUrl = await page.evaluate((frame) => {
+    window.__renderFrame(frame);
+    return window.__film.renderer.domElement.toDataURL('image/png');
+  }, f);
   const name = String(f + 1).padStart(5, '0') + '.png';
-  await page.screenshot({ path: join(FRAMES_DIR, name) });
+  writeFileSync(join(FRAMES_DIR, name), Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
   if ((f - start + 1) % 240 === 0) {
     const done = f - start + 1, total = end - start;
     const eta = ((Date.now() - t0) / done) * (total - done) / 1000;
