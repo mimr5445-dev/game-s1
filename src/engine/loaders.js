@@ -18,6 +18,9 @@ export const forget = (url) => once.delete(url);
 /** Frees a loaded model: graphics memory and decoded pictures. */
 export function unload(root) { root.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); o.skeleton?.dispose(); for (const m of [o.material].flat()) { for (const v of Object.values(m)) if (v?.isTexture) { v.dispose(); v.source?.data?.close?.(); } m.dispose(); } }); }
 
+/** Reduces pictures larger than `cap` pixels, for devices with little memory. */
+export async function fitTextures(root, cap) { const seen = new Set(); root.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) for (const v of Object.values(m)) if (v?.isTexture && !v.isCompressedTexture && v.image instanceof ImageBitmap && Math.max(v.image.width, v.image.height) > cap) seen.add(v.source); }); await Promise.all([...seen].map(async (s) => { const i = s.data, k = cap / Math.max(i.width, i.height); try { s.data = await createImageBitmap(i, { resizeWidth: Math.round(i.width * k), resizeHeight: Math.round(i.height * k), resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); i.close?.(); s.needsUpdate = true; } catch (e) { console.warn('fit', e); } })); }
+
 const tl = new THREE.TextureLoader(); const tex = new Map();
 export function texture(url, { srgb = false, repeat = 1, aniso = 8 } = {}) { const k = url + repeat; if (!tex.has(k)) { const t = tl.load(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = aniso; tex.set(k, t); } return tex.get(k); }
 

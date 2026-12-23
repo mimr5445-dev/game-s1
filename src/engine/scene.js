@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { Actor, CharacterModel } from './actor.js';
 import { CHARACTERS, PROP } from './catalog.js';
-import { initLoaders, loadShared, parseFile, unload, forget } from './loaders.js';
+import { initLoaders, loadShared, parseFile, unload, forget, fitTextures } from './loaders.js';
 import { buildPlace, cutaway, forgetEnvironments } from './stage.js';
 import { Post } from './post.js';
 import { applyDoll, bake, propFrame } from './physics.js';
+import { tier } from '../device.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(); const smooth = THREE.MathUtils.smoothstep;
@@ -18,10 +19,14 @@ export class Engine {
   }
   /** Counts the performers on stage per model; models nobody uses are freed, except the last few. */
   hold(id, n) { const k = (this.held.get(id) || 0) + n; this.held.set(id, k); this.idle = this.idle.filter((x) => x !== id); if (k > 0) return; this.held.delete(id); this.idle.push(id); }
-  trim() { while (this.idle.length > 3) { const old = this.idle.shift(), m = this.models.get(old); this.models.delete(old); forget(CHARACTERS.find((c) => c.id === old)?.url); m?.then((x) => unload(x.wrapper)).catch(() => {}); } }
+  trim() { while (this.idle.length > tier.ready) { const old = this.idle.shift(), m = this.models.get(old); this.models.delete(old); forget(CHARACTERS.find((c) => c.id === old)?.url); m?.then((x) => unload(x.wrapper)).catch(() => {}); } }
+  /** Loads a person ahead of time and keeps them until others are needed more. */
+  async ready(id) { const m = await this.character(id); if (!this.held.has(id) && !this.idle.includes(id)) this.idle.push(id); return m; }
+  /** Sends a person's pictures to the graphics processor one at a time, so the first look at them does not stall. */
+  async upload(id, pause) { const m = await this.models.get(id); if (!m) return; const seen = new Set(); m.wrapper.traverse((o) => { if (o.isMesh) for (const x of [o.material].flat()) for (const v of Object.values(x)) if (v?.isTexture) seen.add(v); }); for (const t of seen) { await pause(); if (!this.models.has(id)) return; this.renderer.initTexture(t); } }
   async character(id) {
     this.idle = this.idle.filter((x) => x !== id);
-    if (!this.models.has(id)) this.models.set(id, (async () => { const c = CHARACTERS.find((x) => x.id === id); if (c) { const g = await loadShared(c.url); return new CharacterModel(id, g.scene, { sex: c.sex }); } const a = await this.store.asset(id); if (!a) throw new Error('شخصية مفقودة'); const f = await parseFile(a.name, await a.blob.arrayBuffer()); const m = new CharacterModel(id, f.scene, { sex: a.sex || 'm', overrides: a.map || {}, yaw: a.yaw || 0, scale: a.scale || 0 }); m.animations = f.animations; m.hide = a.hide || m.spare(); return m; })().catch((e) => { this.models.delete(id); throw e; })); return this.models.get(id);
+    if (!this.models.has(id)) this.models.set(id, (async () => { const c = CHARACTERS.find((x) => x.id === id); if (c) { const g = await loadShared(c.url); if (tier.texture) await fitTextures(g.scene, tier.texture); return new CharacterModel(id, g.scene, { sex: c.sex }); } const a = await this.store.asset(id); if (!a) throw new Error('شخصية مفقودة'); const f = await parseFile(a.name, await a.blob.arrayBuffer()); if (tier.texture) await fitTextures(f.scene, tier.texture); const m = new CharacterModel(id, f.scene, { sex: a.sex || 'm', overrides: a.map || {}, yaw: a.yaw || 0, scale: a.scale || 0 }); m.animations = f.animations; m.hide = a.hide || m.spare(); return m; })().catch((e) => { this.models.delete(id); throw e; })); return this.models.get(id);
   }
   /** Draws text over the finished picture (titles, subtitles). */
   titles(list, w, h, target, bars = 0) {

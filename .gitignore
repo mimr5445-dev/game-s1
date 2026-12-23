@@ -2,3 +2,8 @@ node_modules/
 dist/
 .DS_Store
 public/decoders/
+public/media.json
+/android/out/
+*.keystore
+*.keystore.pass
+*.apk

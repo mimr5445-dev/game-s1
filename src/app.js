@@ -8,7 +8,7 @@ import { home } from './ui/home.js';
 import { h, put, toast } from './ui/dom.js';
 import { store, newProject, newScene, uid } from './store.js';
 import { registerMotions, refresh, setStudio } from './ui/library.js';
-import { CHARACTERS } from './engine/catalog.js';
+import { checkKept, preload } from './preload.js';
 
 const rootEl = document.getElementById('app');
 const app = {
@@ -30,7 +30,10 @@ const app = {
   gl() { try { this.start(); } catch (e) { console.error(e); this.show(h('div.fatal', h('h1', 'لا يمكن تشغيل العرض ثلاثي الأبعاد'), h('p', 'يحتاج الاستوديو إلى WebGL 2. فعّل تسريع الرسوم في إعدادات المتصفح، أو استخدم إصداراً حديثاً من Chrome أو Edge أو Safari.'))); throw e; } },
 };
 addEventListener('unhandledrejection', (e) => { if (e.reason?.name !== 'AbortError') console.error(e.reason); });
+// The phone's back button: closes what is open, then returns to the films. Returns false when there is nothing left to close.
+window.studioBack = () => { const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { d.close(); return true; } const v = app.view; if (!v) return false; if (v.pose && v.endPose) v.endPose(); else if (v.tab && v.openTab) v.openTab(null); else if (v.leave && v instanceof Lab) v.leave(); else app.home(); return true; };
 (async () => {
+  await checkKept();
   document.fonts?.load('600 20px "IBM Plex Sans Arabic"', 'فيلم'); try { await refresh(); } catch (e) { toast('لا يسمح هذا المتصفح بالحفظ المحلي؛ لن يُحفظ عملك.', 'bad'); console.error(e); }
   const [k, id] = location.hash.slice(1).split('/'); if (k === 'film') { const p = (await store.projects()).find((x) => x.id === id); if (p) return app.open(p); } if (k === 'lab') return app.lab(); app.home();
-})();
+})().finally(() => preload(app));

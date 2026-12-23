@@ -9,6 +9,8 @@ const packs = {};
 const loadPack = (file) => (packs[file] ||= loadGLB(BASE + 'anims/' + file).then((g) => {
   const root = g.scene; const rig = analyzeRig(root); const clips = new Map(g.animations.map((a) => [a.name, a])); return { root, rig, clips, id: file };
 }));
+/** Loads the built-in motions ahead of time. */
+export const primeMotions = () => Promise.all(['rocketbox-anims-male.glb', 'rocketbox-anims-female.glb', 'motion-pack.glb'].map(loadPack));
 /** Clip packs the user imported: id -> {root, rig, clips}. */
 export const userPacks = new Map();
 

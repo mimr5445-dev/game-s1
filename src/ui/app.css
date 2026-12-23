@@ -177,11 +177,23 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 6px 
 
 /* small screens: panels become sheets over the stage */
 @media (max-width: 1080px) { .insp { width: 268px; } .lib { width: 250px; } }
-@media (max-width: 860px) {
+@media (max-width: 860px) and (orientation: portrait), (max-width: 860px) and (min-height: 521px) {
   .top .title { width: 120px; flex: 1 1 90px; } .top .btn span:last-child:not(.icw) { display: none; } .top .btn { padding: 0 9px; } .state { display: none; }
   .work { position: relative; flex-direction: column; } .rail { width: 100%; display: flex; overflow-x: auto; order: 3; padding: 3px; } .rail button { min-width: 58px; flex: 1; padding: 5px 0; } .center { order: 1; min-height: 0; }
   .lib, .insp { position: absolute; z-index: 20; width: auto; inset-inline: 0; bottom: 54px; max-height: 58%; border-radius: 12px 12px 0 0; box-shadow: 0 -12px 40px #000a; } .editor .insp { display: none; } .editor.hassel .insp { display: block; } .editor:has(.lib:not([hidden])) .insp { display: none; }
   .labv .lib { position: static; order: 2; max-height: 24%; border-radius: 0; box-shadow: none; } .labv .insp { display: block; position: static; order: 3; max-height: 34%; border-radius: 0; box-shadow: none; }
   .tc { font-size: 12.5px; } .of { display: none; } :root { --tl: 150px; } .tl-label, .tl-corner { width: 170px; }
 }
+/* phones held sideways: the picture keeps the whole left side, everything else shares the right */
+@media (max-height: 520px) and (orientation: landscape) {
+  .top { height: 40px; } .top .title { width: 150px; } .top .btn span:last-child:not(.icw) { display: none; } .top .btn { padding: 0 10px; min-height: 32px; } .state { display: none; }
+  .editor { grid-template: 40px minmax(0, 1fr) / 50px minmax(0, 1fr) minmax(0, 1.2fr); } .top { grid-area: 1 / 1 / 2 / -1; } .work { display: contents; }
+  .rail { grid-area: 2 / 1; width: auto; padding: 2px; } .rail button { padding: 6px 0 4px; font-size: 10.5px; } .dock { grid-area: 2 / 2; display: flex; flex-direction: column; min-height: 0; } .hgrip { display: none; } .tl { height: auto; flex: 1; min-height: 0; } .tl-label, .tl-corner { width: 112px; } .tl-row.sub .tl-label { padding-right: 12px; }
+  .center { grid-area: 2 / 3; min-height: 0; } .vbar, .trans { min-height: 40px; padding: 3px 6px; } .of { display: none; } .tc { font-size: 12.5px; }
+  .lib, .insp { grid-area: 2 / 2; width: auto; z-index: 8; min-height: 0; } .editor .insp { display: none; } .editor.hassel .insp { display: block; } .editor:not(.labv):has(.lib:not([hidden])) .insp { display: none; }
+  .labv { grid-template-columns: minmax(170px, 0.55fr) minmax(200px, 0.6fr) minmax(0, 1.2fr); } .labv .lib { grid-area: 2 / 1; } .labv .insp { display: block; grid-area: 2 / 2; } .labv .grid { grid-template-columns: 1fr 1fr; }
+  .home section { margin-bottom: 24px; } .hero { min-height: 72vh; } .herotext { padding: 14px 22px; } .hero h1 { font-size: 28px; } .hero p { font-size: 14px; max-width: 400px; } .films { grid-template-columns: repeat(3, 1fr); }
+}
+@media (pointer: coarse) { .ib { width: 36px; height: 36px; } .tl-label .ib { width: 28px; height: 28px; } }
+.kept { font-size: 13px !important; color: #aebbb5 !important; min-height: 1.75em; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

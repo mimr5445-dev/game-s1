@@ -3,6 +3,8 @@ import { h, put, icon, ib, time } from './dom.js';
 import { motionName, mine } from './library.js';
 import { EXPRESSIONS } from '../engine/catalog.js';
 
+// Width of the row names; app.css narrows them on a phone held sideways.
+const sideways = matchMedia('(max-height: 520px) and (orientation: landscape)'); const lw = () => (sideways.matches ? 112 : 170);
 export class Timeline {
   constructor(ed) { this.ed = ed; this.z = 60; this.el = h('div.tl', { dir: 'ltr' }); this.rows = h('div.tl-rows'); this.ruler = h('canvas.tl-ruler', { height: 24 }); this.head = h('div.tl-head'); this.body = h('div.tl-body', h('div.tl-top', h('div.tl-corner', { dir: 'rtl' }), h('div.tl-rw', this.ruler)), this.rows, this.head); this.el.append(this.body); this.fitted = false;
     const scrub = (e) => { const r = this.ruler.getBoundingClientRect(); this.ed.seek(this.snap((e.clientX - r.left) / this.z)); }; this.ruler.addEventListener('pointerdown', (e) => { this.ruler.setPointerCapture(e.pointerId); scrub(e); const m = (x) => scrub(x); this.ruler.addEventListener('pointermove', m); this.ruler.addEventListener('pointerup', () => this.ruler.removeEventListener('pointermove', m), { once: true }); });
@@ -12,7 +14,7 @@ export class Timeline {
   snap(t) { return Math.max(0, Math.min(this.ed.scene.dur, Math.round(t * this.fps) / this.fps)); }
   fit() { const w = this.el.clientWidth - 190; if (w > 60) { this.fitted = true; this.zoom(w / this.ed.scene.dur); } }
   zoom(z) { const min = Math.max(4, (this.el.clientWidth - 190) / this.ed.scene.dur); this.z = Math.min(400, Math.max(min, z)); this.draw(); }
-  setTime(t) { this.head.style.transform = `translateX(${170 + t * this.z}px)`; if (this.ed.vp.playing) { const x = 170 + t * this.z - this.body.scrollLeft; if (x > this.body.clientWidth - 30) this.body.scrollLeft += this.body.clientWidth * 0.7; else if (x < 170) this.body.scrollLeft = Math.max(0, t * this.z - 40); } }
+  setTime(t) { this.head.style.transform = `translateX(${lw() + t * this.z}px)`; if (this.ed.vp.playing) { const x = lw() + t * this.z - this.body.scrollLeft; if (x > this.body.clientWidth - 30) this.body.scrollLeft += this.body.clientWidth * 0.7; else if (x < lw()) this.body.scrollLeft = Math.max(0, t * this.z - 40); } }
   drawRuler() { const w = Math.ceil(this.ed.scene.dur * this.z) + 1, c = this.ruler, pr = Math.min(2, devicePixelRatio || 1); c.width = Math.min(16000, w * pr); c.height = 24 * pr; c.style.width = w + 'px'; c.style.height = '24px'; const g = c.getContext('2d'); g.scale(c.width / w, pr); g.fillStyle = '#87939a'; g.strokeStyle = '#3c474d'; g.font = '11px "IBM Plex Sans Arabic", sans-serif'; g.textBaseline = 'middle'; const step = [0.5, 1, 2, 5, 10, 30].find((s) => s * this.z > 55) || 60; for (let t = 0; t <= this.ed.scene.dur + 1e-6; t += step / 5) { const x = Math.round(t * this.z) + 0.5, big = Math.abs(t / step - Math.round(t / step)) < 1e-6; g.beginPath(); g.moveTo(x, big ? 14 : 19); g.lineTo(x, 24); g.stroke(); if (big) g.fillText(t < 60 ? `${+t.toFixed(1)}` : time(t, 24).slice(0, 5), x + 3, 9); } }
   draw() {
     const { scene, sel } = this.ed; const W = scene.dur * this.z; this.drawRuler(); const R = []; const isSel = (k, id) => sel?.k === k && sel.id === id;
@@ -32,7 +34,7 @@ export class Timeline {
     const dp = scene.props.filter((p) => p.dyn || p.attach || p.keys?.length); for (const p of dp) row(p.name, 'box', [...(p.attach ? [{ k: 'attach', o: { id: 'at' + p.id }, t: p.attach.from || 0, dur: Math.min(p.attach.to ?? 1e9, p.dyn?.t ?? 1e9, scene.dur) - (p.attach.from || 0), label: 'في اليد', cls: 'look', fixed: true, on: () => this.ed.select({ k: 'prop', id: p.id }) }] : []), ...(p.dyn ? [{ k: 'dyn', o: p.dyn, t: p.dyn.t, label: 'يبدأ السقوط', cls: 'pt phys', own: p }] : []), ...(p.keys || []).map((k) => ({ k: 'pkey', o: k, a: p.id, t: k.t, label: 'مفتاح', cls: 'pt cam' }))], { pick: () => this.ed.select({ k: 'prop', id: p.id }) });
     if (scene.titles.length || this.ed.showAll) row('النصوص', 'type', scene.titles.map((x) => ({ k: 'title', o: x, t: x.t, dur: x.dur, label: x.text, cls: 'title', left: true, right: true })), { add: () => this.ed.addTitle() });
     if (scene.sounds.length || this.ed.showAll) row('الصوت', 'music', scene.sounds.map((x) => ({ k: 'sound', o: x, t: x.t, dur: x.dur, label: mine.find((m) => m.id === x.audio)?.title || mine.find((m) => m.id === x.audio)?.name || 'صوت', cls: 'sound', right: true })), { add: () => this.ed.addSound() });
-    put(this.rows, R); this.rows.style.width = 170 + W + 'px'; this.setTime(this.ed.t);
+    put(this.rows, R); this.rows.style.width = lw() + W + 'px'; this.setTime(this.ed.t);
   }
   item(x, sel) {
     const pt = x.dur == null; const e = h('div.tl-item' + (sel ? '.sel' : ''), { class: x.cls, title: x.label, tabIndex: 0, style: { left: x.t * this.z + 'px', width: pt ? null : Math.max(4, x.dur * this.z - 1) + 'px' } }, !pt && h('span', { dir: 'auto' }, x.label), !pt && x.left && h('i.l'), !pt && x.right && h('i.r'));

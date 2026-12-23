@@ -1,3 +1,4 @@
+import { phone, phoneSave } from '../device.js';
 const icons = import.meta.glob(['/node_modules/lucide-static/icons/{plus,play,pause,skip-back,skip-forward,undo-2,redo-2,download,upload,trash-2,copy,user-round,user-round-plus,users-round,video,clapperboard,film,map-pin,lamp-desk,lightbulb,box,armchair,type,music,mic,square,eye,smile,footprints,person-standing,zap,bone,move-3d,rotate-3d,scale-3d,camera,scissors,settings-2,sun,x,search,chevron-down,chevron-left,chevron-right,layers,maximize,maximize-2,hand,message-square-text,sparkles,target,aperture,image,arrow-right,arrow-left,check,flask-conical,library,folder-open,circle-help,mountain,drama,crosshair,refresh-cw,ellipsis,panel-right,sliders-horizontal,file-up,magnet,activity,scan-face,grip,triangle-alert,save,gauge,axis-3d,move,repeat,focus,link}.svg'], { query: '?raw', import: 'default', eager: true });
 const I = Object.fromEntries(Object.entries(icons).map(([k, v]) => [k.split('/').pop().slice(0, -4), v.replace(/<!--.*?-->/s, '').replace(/class="[^"]*"/, 'class="ic" aria-hidden="true"').replace('width="24"', '').replace('height="24"', '').replace('stroke-width="2"', 'stroke-width="1.75"')]));
 export const icon = (n) => { const s = document.createElement('span'); s.className = 'icw'; s.innerHTML = I[n] || ''; if (!I[n]) console.warn('icon', n); return s; };
@@ -16,11 +17,15 @@ export const ib = (ic, tip, on, o = {}) => btn('', ic, on, { cls: 'ib', tip, tit
 let tt = null;
 export function toast(msg, kind = '') { let e = document.getElementById('toast'); if (!e) { e = h('div', { id: 'toast', role: 'status' }); document.body.append(e); } e.className = 'show ' + kind; e.textContent = msg; clearTimeout(tt); tt = setTimeout(() => { e.className = ''; }, kind === 'bad' ? 6000 : 3000); }
 export function modal(title, body, { wide = false, actions = [], onclose } = {}) {
-  const d = h('dialog.modal' + (wide ? '.wide' : '')); const close = () => { d.close(); }; put(d, h('header', h('h2', title), ib('x', 'إغلاق', close)), h('div.mbody', body), actions.length && h('footer', actions)); d.addEventListener('close', () => { d.remove(); onclose?.(); }); d.addEventListener('pointerdown', (e) => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(); } }); document.body.append(d); d.showModal(); return { el: d, close };
+  const d = h('dialog.modal' + (wide ? '.wide' : '')); const close = () => { d.close(); }; put(d, h('header', h('h2', title), ib('x', 'إغلاق', close)), h('div.mbody', body), actions.length > 0 && h('footer', actions)); d.addEventListener('close', () => { d.remove(); onclose?.(); }); d.addEventListener('pointerdown', (e) => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(); } }); document.body.append(d); d.showModal(); return { el: d, close };
 }
 export const ask = (title, text, yes = 'حذف') => new Promise((ok) => { let r = false; const m = modal(title, h('p', text), { actions: [btn('إلغاء', null, () => m.close(), { cls: 'btn' }), btn(yes, null, () => { r = true; m.close(); }, { cls: 'btn.danger' })], onclose: () => ok(r) }); });
 export const pick = (accept, multiple = false) => new Promise((ok) => { const i = h('input', { type: 'file', accept, multiple }); i.onchange = () => ok([...i.files]); i.click(); });
-export function save(blob, name) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+/** Hands a file to the user: a download in the browser, the phone's folders inside the app. */
+export async function save(blob, name) {
+  if (phone) { try { toast('يحفظ الملف…'); const uri = await phoneSave(blob, name); toast(`حُفظ في ${/^video/.test(blob.type) ? 'المعرض، مجلد Movies' : /^image/.test(blob.type) ? 'المعرض، مجلد Pictures' : 'التنزيلات'}: ${name}`, 'ok'); return uri; } catch (e) { toast(e.message, 'bad'); return null; } }
+  const a = h('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
 
 // Form rows. `live` runs while dragging, `done` when the value is settled.
 export const F = {
