@@ -1,0 +1,30 @@
+مصادر الأصول ورخصها — Asset credits and licences
+=================================================
+
+الشخصيات و64 حركة  |  Characters and 64 motions (characters/, anims/rocketbox-*)
+  Microsoft Rocketbox Avatar Library, Copyright (c) 2020 Microsoft. MIT License (licenses/Rocketbox-MIT.txt).
+  https://github.com/microsoft/Microsoft-Rocketbox
+  Converted with https://github.com/ch-bas/rocketbox-threejs (MIT).
+  Gonzalez-Franco M. et al. (2020), The Rocketbox Library and the Utility of Freely Available Rigged Avatars,
+  Frontiers in Virtual Reality 1:561558.
+  لا يعني استخدامها أن Microsoft تدعم هذا المشروع. Not affiliated with or endorsed by Microsoft.
+
+123 حركة إضافية  |  123 more motions (anims/motion-pack.glb)
+  Mesh2Motion, CC0 1.0 (licenses/Mesh2Motion-CC0.txt). https://github.com/Mesh2Motion/mesh2motion-app
+  Some of these clips derive from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu),
+  created with funding from NSF EIA-0196217.
+
+المدينة  |  City street (places/bistro.glb)
+  Amazon Lumberyard Bistro, Open Research Content Archive (ORCA), CC BY 4.0.
+  https://developer.nvidia.com/orca/amazon-lumberyard-bistro   https://creativecommons.org/licenses/by/4.0/
+  Geometry: https://github.com/zeux/niagara_bistro   Textures: https://github.com/Ludicon/bistro-gltf (MIT)
+  Changes: simplified geometry, smaller KTX2 textures, distant and very small objects removed.
+  عند نشر فيلم صُوّر في هذه المدينة اذكر: Amazon Lumberyard Bistro (ORCA), CC BY 4.0
+
+الأثاث والأغراض والخامات والمواقع المصوّرة  |  Props, textures and 360 locations (props/, textures/, hdri/)
+  Poly Haven, CC0 1.0. https://polyhaven.com/license
+  Changes: simplified, resized and recompressed.
+
+برمجيات  |  Software
+  three.js (MIT), Rapier (Apache-2.0), three-mesh-bvh (MIT), Mediabunny (MPL-2.0), Lucide icons (ISC),
+  IBM Plex Sans Arabic (SIL OFL 1.1).

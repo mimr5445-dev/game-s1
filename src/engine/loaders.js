@@ -1,0 +1,46 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// Decoders for models the user brings; copied to /decoders by the build (see vite.config.js).
+const draco = new DRACOLoader().setDecoderPath(import.meta.env.BASE_URL + 'decoders/draco/'); gltf.setDRACOLoader(draco);
+let ktx = null;
+export function initLoaders(renderer) { if (!ktx) { ktx = new KTX2Loader().setTranscoderPath(import.meta.env.BASE_URL + 'decoders/basis/').detectSupport(renderer); gltf.setKTX2Loader(ktx); } }
+
+export const loadGLB = (url, onProgress) => gltf.loadAsync(url, onProgress);
+const once = new Map();
+export const loadShared = (url, onProgress) => { if (!once.has(url)) once.set(url, gltf.loadAsync(url, onProgress).catch((e) => { once.delete(url); throw e; })); return once.get(url); };
+
+export const forget = (url) => once.delete(url);
+/** Frees a loaded model: graphics memory and decoded pictures. */
+export function unload(root) { root.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); o.skeleton?.dispose(); for (const m of [o.material].flat()) { for (const v of Object.values(m)) if (v?.isTexture) { v.dispose(); v.source?.data?.close?.(); } m.dispose(); } }); }
+
+const tl = new THREE.TextureLoader(); const tex = new Map();
+export function texture(url, { srgb = false, repeat = 1, aniso = 8 } = {}) { const k = url + repeat; if (!tex.has(k)) { const t = tl.load(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = aniso; tex.set(k, t); } return tex.get(k); }
+
+/** Reads a model file the user picked. Returns {scene, animations}; FBX/OBJ/BVH decoders load on demand. */
+export async function parseFile(name, buffer) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (ext === 'glb' || ext === 'gltf' || ext === 'vrm') { const g = await gltf.parseAsync(buffer, ''); return { scene: g.scene, animations: g.animations, ext }; }
+  if (ext === 'fbx') { const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js'); const o = new FBXLoader().parse(buffer, ''); return { scene: o, animations: o.animations || [], ext }; }
+  if (ext === 'obj') { const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js'); return { scene: new OBJLoader().parse(new TextDecoder().decode(buffer)), animations: [], ext }; }
+  if (ext === 'bvh') { const { BVHLoader } = await import('three/addons/loaders/BVHLoader.js'); const r = new BVHLoader().parse(new TextDecoder().decode(buffer)); const g = new THREE.Group(); const b = r.skeleton.bones[0]; g.add(b); g.updateMatrixWorld(true); let lo = 0; b.traverse((o) => { lo = Math.min(lo, o.getWorldPosition(new THREE.Vector3()).y); }); b.position.y -= lo; r.clip.tracks.forEach((t) => { t.name = t.name.replace(/^\.bones\[(.+)\]/, '$1'); }); return { scene: g, animations: [r.clip], ext }; }
+  throw new Error('صيغة غير مدعومة: ' + ext);
+}
+
+// Panoramas are stored as WebP with a reversible tone curve (x/(1+x))^(1/2.2); this restores linear HDR values.
+const hdr = new Map();
+export function loadPano(id, url) {
+  if (!hdr.has(id)) hdr.set(id, (async () => {
+    if (/\.hdr($|\?)/i.test(url) || id.endsWith('.hdr')) { const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js'); const t = await new HDRLoader().loadAsync(url); t.mapping = THREE.EquirectangularReflectionMapping; return t; }
+    const img = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none' });
+    const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, img.width, img.height).data;
+    const plain = id.startsWith('user:'); const lut = new Uint16Array(256); for (let i = 0; i < 256; i++) { const x = Math.pow(i / 255, 2.2); lut[i] = THREE.DataUtils.toHalfFloat(plain ? x * 1.1 : Math.min(180, x / Math.max(1e-4, 1 - x))); }
+    const o = new Uint16Array(d.length), W = img.width * 4, one = THREE.DataUtils.toHalfFloat(1); for (let y = 0, H = img.height; y < H; y++) { const s = (H - 1 - y) * W, t = y * W; for (let x = 0; x < W; x += 4) { o[t + x] = lut[d[s + x]]; o[t + x + 1] = lut[d[s + x + 1]]; o[t + x + 2] = lut[d[s + x + 2]]; o[t + x + 3] = one; } }
+    const t = new THREE.DataTexture(o, img.width, img.height, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+  })().catch((e) => { hdr.delete(id); throw e; }));
+  return hdr.get(id);
+}
