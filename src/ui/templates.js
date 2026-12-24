@@ -36,7 +36,22 @@ function fight() {
     actor(b, 'Business_Male_01', 'الخصم', [mk(0, [0.42, 0, 1.12], -Math.PI / 2 + 0.05)], { idle: 'fighting-idle', clips: [clip('hit-head', 4.0, 0.9, { fi: 0.08 })], look: [look(0, 6, a)], face: [face(0, 4, 'angry'), face(4, 8, 'pain')], phys: [{ id: uid('p'), t: 6.45, dur: 10, part: 'upperChest', force: 240, dir: [0.1, 0.22, -1], tone: 0.2 }] }),
   ], props: [{ id: uid('p'), name: 'صندوق', asset: 'cardboard_box_01', p: [-0.75, 0, -2.0], r: [0, 0.4, 0], s: 1.5, dyn: { t: 6.3, v: [0, 0, 0], mass: 2 } }, { id: uid('p'), name: 'صندوق علوي', asset: 'cardboard_box_01', p: [-0.73, 0.5, -2.02], r: [0, 1.1, 0], s: 1.2, dyn: { t: 6.3, v: [0, 0, 0], mass: 1.5 } }], cams: [cam('c1', 'ترافقه', 28, 4, [[0, [-6.2, 1.5, 4.2], [-4.4, 1.1, 2.4]]], { follow: a, shake: 1.4 }), cam('c2', 'اللكمة', 40, 2.8, [[2.1, [0.2, 1.5, 3.7], [0.2, 1.25, 1.1]], [5, [0.5, 1.5, 3.3], [0.25, 1.3, 1.1]]], { shake: 0.8 }), cam('c3', 'الركلة', 24, 4, [[5, [1.7, 0.75, 3.9], [0.15, 1.15, 1.1]], [6.4, [1.75, 0.8, 3.8], [0.2, 1.1, 1]], [7.1, [1.9, 0.85, 3.6], [0.4, 0.6, -1.2]]], { shake: 1 }), cam('c4', 'النهاية', 24, 4, [[8.2, [2.6, 0.5, -2.6], [-0.8, 0.8, -1.05]], [12, [2.9, 1.0, -2.6], [-0.8, 0.75, -1.05]]])], cuts: [cut(0, 'c1'), cut(2.1, 'c2'), cut(5, 'c3'), cut(8.2, 'c4')] })]);
 }
+/** The camera department on show: one walk through the city, told only with camera work. */
+function cinema() {
+  const X = -20, Y = 0.18, Z = 9.2, at = (x, z) => [X + x, Y, Z + z]; const a = 'nada'; const start = at(5.5, 2.6), stop = at(0.55, 0.15); const mv = (k, t, dur, o = {}) => ({ id: uid('v'), k, t, dur, amt: 1, ...o }); const to = (k, d) => ({ tr: { k, d } });
+  return film('درس في الكاميرا', [scene('لغة الكاميرا', 'bistro-sunset', { dur: 20.4, fadeIn: 0.8, fadeOut: 1.4, bars: '2.39', grade: { look: 'cinema', stock: '35', shutter: 180 }, time: [{ id: uid('w'), t: 9.2, dur: 3.4, rate: 0, ramp: 0.3 }], actors: [
+    actor(a, 'Female_Adult_06', 'ندى', [mk(0, start, undefined, { gait: 'walk' }), mk(6.4, stop, 0.5)], { clips: [clip('idle_look_around', 7.4, 4), clip('wave', 11.8, 2.2, { mask: 'upper' })], look: [look(12, 4, 'cam')], face: [face(7, 4, 'afraid', 0.3), face(11.4, 5, 'smile')] }),
+  ], cams: [
+    cam('k1', 'ستيديكام من خلفها', 32, 2.8, [[0, [X + 7, Y + 1.6, Z + 4], [X + 2, Y + 1.2, Z]]], { mount: { k: 'behind', id: a, d: 1, dir: 1 }, rig: 'steadi', shake: 0.7, focusOn: a }),
+    cam('k2', 'أمامها تتراجع', 40, 2.2, [[2.8, [X, Y + 1.5, Z], [X + 3, Y + 1.4, Z + 1]]], { mount: { k: 'lead', id: a, d: 1, dir: 1 }, rig: 'steadi', shake: 0.6, focusOn: a, lens: 'anam' }),
+    cam('k3', 'زوم الدوار', 50, 2.8, [[6, [X + 1.9, Y + 1.5, Z + 3.3], [X + 0.55, Y + 1.42, Z + 0.15]]], { focusOn: a, moves: [mv('dollyzoom', 6.2, 2.8, { dir: 1, amt: 0.9 })] }),
+    cam('k4', 'لحظة مجمّدة', 32, 4, [[9.2, [X + 1.9, Y + 1.5, Z + 2.9], [X + 0.55, Y + 1.25, Z + 0.15]]], { focusOn: a, moves: [mv('orbit', 9.2, 3.5, { dir: 1, amt: 1.5 })] }),
+    cam('k5', 'اقتراب', 65, 2, [[12.8, [X + 1.6, Y + 1.55, Z + 2.6], [X + 0.55, Y + 1.52, Z + 0.15]]], { focusOn: a, moves: [mv('push', 12.8, 3)] }),
+    cam('k6', 'رحيل الدرون', 35, 5.6, [[15.6, [X + 3, Y + 1.5, Z + 3], [X + 0.55, Y + 1.1, Z + 0.15]]], { focusOn: a, moves: [mv('droneout', 15.6, 4.8)] }),
+  ], cuts: [cut(0, 'k1'), { ...cut(2.8, 'k2') }, { ...cut(6, 'k3'), ...to('dissolve', 0.6) }, cut(9.2, 'k4'), { ...cut(12.8, 'k5'), ...to('whip', 0.4) }, { ...cut(15.6, 'k6'), ...to('dissolve', 0.8) }], titles: [{ id: uid('t'), t: 0.8, dur: 2, text: 'لغة الكاميرا', style: 'title', size: 0.9 }] })]);
+}
 export const TEMPLATES = [
+  { id: 'tpl-cinema', name: 'درس في الكاميرا', about: 'ست حركات سينمائية جاهزة للفحص والتعديل', make: cinema },
   { id: 'tpl-street', name: 'لقاء في المدينة', about: 'حوار بين شخصين وقت الغروب', make: street },
   { id: 'tpl-office', name: 'الشاهد', about: 'تحقيق متوتر في مكتب', make: office },
   { id: 'tpl-fight', name: 'المستودع', about: 'قتال ينتهي بسقوط فيزيائي', make: fight },

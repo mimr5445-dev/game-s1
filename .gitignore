@@ -8,4 +8,5 @@ public/media.json
 *.keystore.pass
 *.apk
 # the ready-to-install app is kept here so it has a direct download link
-!/release/studio04.apk
+!/release/*.apk
+!/updates/*.apk

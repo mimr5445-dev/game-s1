@@ -68,3 +68,16 @@ npm run preview    # يعرض نسخة الإنتاج
 لإضافة شخصية دائمة إلى المكتبة: ضع ملف GLB في `public/assets/characters` وأضف سطراً إلى `CHARACTERS` في `catalog.js`، وصورة مربعة في `public/assets/thumbs`.
 
 الاستوديو القديم باقٍ في `/classic.html`.
+
+## Versions and small updates
+
+The installed app keeps its characters and places. A new version is a small package (about 0.4 MB) that Android adds to the installed app as a split; its files are read before the app's own.
+
+1. Raise `version` in `package.json` and describe it in `updates/notes.json`.
+2. Run `node android/update.mjs` (same tools and the same signing key as `android/build.mjs`). It writes
+   - `updates/<version>.apk`: only the files that differ from the full app (`android/base.json`),
+   - `updates/index.json`: the list of versions,
+   - `release/studio04-<version>.apk`: the updater app with that version inside.
+3. Push. The updater on the phone lists the new version by itself, and can go back to an older one or to the original.
+
+`android/build.mjs` builds the full app and is needed only for a new base, for example when `MainActivity.kt` or `Phone.kt` changes. It also resets `android/base.json`, so older updates no longer fit that app.

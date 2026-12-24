@@ -7,6 +7,7 @@ import { buildPlace, cutaway, forgetEnvironments } from './stage.js';
 import { Post } from './post.js';
 import { applyDoll, bake, propFrame } from './physics.js';
 import { tier } from '../device.js';
+import { applyMoves, smearOf, mount, sway, story, ease, optics, transitionAt, TWO_INDEX, FORMATS } from './cinema.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(); const smooth = THREE.MathUtils.smoothstep;
@@ -40,10 +41,13 @@ export class Engine {
 
 /** Smooth value through timed keys; stops gently at the first and last. */
 export function track(keys, t, get, out) {
-  if (keys.length === 1 || t <= keys[0].t) return out.copy(get(keys[0])); const L = keys[keys.length - 1]; if (t >= L.t) return out.copy(get(L)); let i = 0; while (keys[i + 1].t <= t) i++; const a = keys[i], b = keys[i + 1], h = b.t - a.t, u = (t - a.t) / h; const A = get(a), B = get(b); if (a.ease === 'cut') return out.copy(A); if (a.ease === 'linear') return out.copy(A).lerp(B, u);
+  if (keys.length === 1 || t <= keys[0].t) return out.copy(get(keys[0])); const L = keys[keys.length - 1]; if (t >= L.t) return out.copy(get(L)); let i = 0; while (keys[i + 1].t <= t) i++; const a = keys[i], b = keys[i + 1], h = b.t - a.t, u = (t - a.t) / h; const A = get(a), B = get(b); if (a.ease === 'cut') return out.copy(A); if (a.ease === 'linear') return out.copy(A).lerp(B, u); if (a.ease && a.ease !== 'stop') return out.copy(A).lerp(B, ease(a.ease, u));
   const m = (k) => { const p = keys[k - 1], n = keys[k + 1]; if (!p || !n || keys[k].ease === 'stop') return V(); return get(n).clone().sub(get(p)).divideScalar(n.t - p.t); }; const u2 = u * u, u3 = u2 * u; const m0 = m(i), m1 = m(i + 1); return out.set(0, 0, 0).addScaledVector(A, 2 * u3 - 3 * u2 + 1).addScaledVector(m0, (u3 - 2 * u2 + u) * h).addScaledVector(B, -2 * u3 + 3 * u2).addScaledVector(m1, (u3 - u2) * h);
 }
-const noise = (t, s) => Math.sin(t * 1.7 + s) * 0.5 + Math.sin(t * 3.1 + s * 2.3) * 0.3 + Math.sin(t * 5.3 + s * 4.1) * 0.14 + Math.sin(t * 9.7 + s * 7.7) * 0.06;
+
+// Whip and zoom transitions swing the last and the first moments of the two shots, so the cut hides in the movement.
+const extraSwing = (tr, c) => tr && (tr.k === 'whip' || tr.k === 'zoom') && c;
+function swing(tr, s) { const k = tr.u < 0.5 ? (tr.u * 2) ** 2.6 : -((2 - tr.u * 2) ** 2.6); if (tr.k === 'zoom') s.f *= tr.u < 0.5 ? 1 + 1.3 * k : 1 + 0.5 * k; else { const o = s.to.clone().sub(s.p).applyAxisAngle(V(0, 1, 0), -k * 1.05 * tr.dir); s.to.copy(s.p).add(o); } }
 
 export class SceneRuntime {
   constructor(engine, doc) {
@@ -79,6 +83,15 @@ export class SceneRuntime {
     for (const x of d) { let l = this.lights.get(x.id); if (!l) { const o = x.kind === 'point' ? new THREE.PointLight() : new THREE.SpotLight(); if (o.isSpotLight) { o.castShadow = true; o.shadow.mapSize.set(1024, 1024); o.shadow.bias = -0.0008; o.shadow.normalBias = 0.02; this.scene.add(o.target); } this.scene.add(o); l = { o, kind: x.kind }; this.lights.set(x.id, l); } const o = l.o; o.color.set(x.color || '#fff'); o.intensity = (x.on === false ? 0 : x.i ?? 20); o.distance = 0; o.decay = 2; o.position.fromArray(x.p); if (o.isSpotLight) { o.angle = (x.angle ?? 35) * Math.PI / 180; o.penumbra = x.soft ?? 0.7; o.target.position.fromArray(x.to || [0, 1, 0]); } }
   }
   center() { const c = V(); let n = 0; for (const a of this.doc.actors) for (const m of a.marks || []) { c.add(V().fromArray(m.p)); n++; } if (n) return c.divideScalar(n); const s = this.place?.def.spawn; return s ? V(s[0], s[2], s[1]) : c; }
+  /** Time of the performance at film time t, and where the performance ends. */
+  story(t) { return story(this.doc, t); }
+  get storyEnd() { return this.doc.time?.length ? +story(this.doc, this.doc.dur).toFixed(3) : this.doc.dur; }
+  /** Width of the picture on the negative, in metres. */
+  get gate() { return (FORMATS[this.doc.grade?.fmt] || FORMATS.ff)[1] / 1000; }
+  /** Body of a performer for a camera mounted on them; turns are smoothed like an operator would. */
+  body(id, s) { const a = this.actors.get(id), p = a && this.steady(id, s); if (!p) return null; let x = 0, z = 0; for (let i = -6; i <= 4; i++) { const y = a.walk.at(Math.max(0, s + i * 0.09)).yaw; x += Math.sin(y); z += Math.cos(y); } return { p, yaw: Math.atan2(x, z), h: a.h * (a.doc.scale || 1) }; }
+  /** Where a performer's head really is at s, for cameras fixed to the body. The pose shown now is put back afterwards. */
+  headAt(id, s) { const a = this.actors.get(id); if (!a) return null; const env = this.env(false), pose = (t) => { a.state.noIK = true; const f = this.freeze(a, t); a.evaluate(f, f === t ? env : { ...env, physics: null }); if (f !== t) env.physics(a, t); a.state.noIK = false; }; pose(s); const h = a.world('head'); if (this.t != null) { const n = this.story(this.t); if (Math.abs(n - s) > 1e-4) pose(n); } return h; }
   ground(x, z, y) { return this.place ? this.place.ground(x, z, y) : 0; }
   env(raw) { return { ground: (x, z, y) => this.ground(x, z, y), target: (ref, self) => this.target(ref, self), physics: raw ? null : (a, t) => { const r = this.phys?.actors.get(a.doc.id); if (r && t >= r.t0) applyDoll(a, r, t); } }; }
   target(ref) {
@@ -86,7 +99,7 @@ export class SceneRuntime {
     if (ref.k === 'actor') { const a = this.actors.get(ref.id); if (!a) return null; const r = ref.b || 'head'; const p = a.world(r) || a.group.position.clone().add(V(0, a.h * 0.9, 0)); if (r === 'head') p.y += 0.07 * (a.doc.scale || 1); return p; }
     if (ref.k === 'prop') { const p = this.props.get(ref.id); return p ? p.group.localToWorld(p.box.getCenter(V())) : null; } return null;
   }
-  key() { const strip = this.doc.actors.map((a) => [a.id, a.asset, a.marks, a.clips, a.idle, a.phys, a.scale, a.mass, a.pose, a.look, a.reach]); const pr = this.doc.props.map((p) => [p.id, p.p, p.r, p.s, p.dyn, p.attach, p.keys]); const has = this.doc.actors.some((a) => a.phys?.length) || this.doc.props.some((p) => p.dyn); this.want = has ? JSON.stringify([strip, pr, this.doc.place, this.doc.dur]) : ''; if (!has) { this.phys = null; this.physKey = ''; } return this.want; }
+  key() { const strip = this.doc.actors.map((a) => [a.id, a.asset, a.marks, a.clips, a.idle, a.phys, a.scale, a.mass, a.pose, a.look, a.reach]); const pr = this.doc.props.map((p) => [p.id, p.p, p.r, p.s, p.dyn, p.attach, p.keys]); const has = this.doc.actors.some((a) => a.phys?.length) || this.doc.props.some((p) => p.dyn); this.want = has ? JSON.stringify([strip, pr, this.doc.place, this.storyEnd]) : ''; if (!has) { this.phys = null; this.physKey = ''; } return this.want; }
   /** Simulates again if anything that matters changed. */
   async ensurePhysics(onProgress) { if (!this.want || this.want === this.physKey) return false; if (this.baking) { await this.baking; return this.ensurePhysics(onProgress); } const k = this.want; this.phys = null; this.baking = bake(this, onProgress).then((p) => { this.phys = p; this.physKey = k; }).catch((e) => { console.error('physics', e); this.physKey = k; }).finally(() => { this.baking = null; }); await this.baking; return true; }
   poseProp(p, t, raw) {
@@ -99,33 +112,53 @@ export class SceneRuntime {
   activeCam(t) { const cuts = [...(this.doc.cuts || [])].sort((a, b) => a.t - b.t); let c = cuts[0]; for (const x of cuts) if (x.t <= t + 1e-6) c = x; return this.doc.cams.find((x) => x.id === c?.cam) || this.doc.cams[0] || null; }
   /** Sets `cam` to what camera `c` sees at t. */
   shoot(c, t, cam = this.cam, aspect = 16 / 9) {
-    const keys = c.keys, p = V(), look = V(); track(keys, t, (k) => V().fromArray(k.p), p); track(keys, t, (k) => V().fromArray(k.to), look); const m = track(keys, t, (k) => V(k.f || c.f || 35, k.roll || 0, k.focus || 0), V());
-    if (c.follow) { const now = this.steady(c.follow, t), then = this.steady(c.follow, keys[0].t); if (now && then) { const d = now.sub(then); p.add(d); look.add(d); } }
-    if (c.aim) { const s = this.steady(c.aim, t), a = this.actors.get(c.aim); if (s && a) { const r = this.phys?.actors.get(c.aim); const low = r ? smooth(t, r.t0, r.t0 + 1) : 0; look.copy(s).setY(s.y + a.h * (a.doc.scale || 1) * THREE.MathUtils.lerp(c.aimH ?? 0.86, 0.3, low)); } }
-    if (c.shake) { const s = c.shake, d = p.distanceTo(look); p.add(V(noise(t, 1), noise(t, 5), noise(t, 9)).multiplyScalar(0.018 * s)); look.add(V(noise(t * 1.1, 13), noise(t * 0.9, 17), 0).multiplyScalar(0.012 * s * d)); }
-    const g = c.free ? -1e9 : this.ground(p.x, p.z, p.y) + 0.08; if (p.y < g && this.place?.flat !== false) p.y = g; cam.position.copy(p); cam.up.set(0, 1, 0); cam.lookAt(look); if (m.y) cam.rotateZ(m.y * Math.PI / 180); cam.aspect = aspect; cam.fov = 2 * Math.atan(36 / aspect / 2 / m.x) * 180 / Math.PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); cam.userData = { f: m.x, fstop: c.fstop ?? 2.8, focus: m.z, cam: c, look }; return cam;
+    const keys = c.keys, p = V(), look = V(), S = this.story(t); track(keys, t, (k) => V().fromArray(k.p), p); track(keys, t, (k) => V().fromArray(k.to), look); const m = track(keys, t, (k) => V(k.f || c.f || 35, k.roll || 0, k.focus || 0), V());
+    const ride = c.mount?.id && this.body(c.mount.id, S); if (ride && ['snorri', 'pov'].includes(c.mount.k)) { const hd = this.headAt(c.mount.id, S); if (hd) { ride.p.x = hd.x; ride.p.z = hd.z; ride.head = hd.y + 0.07 * ride.h / 1.8; } } const on = ride && mount(c.mount, ride); if (on) { p.copy(on[0]); look.copy(on[1]); }
+    if (c.follow && !on) { const now = this.steady(c.follow, S), then = this.steady(c.follow, this.story(keys[0].t)); if (now && then) { const d = now.sub(then); p.add(d); look.add(d); } }
+    if (c.aim) { const s = this.steady(c.aim, S), a = this.actors.get(c.aim); if (s && a) { const r = this.phys?.actors.get(c.aim); const low = r ? smooth(S, r.t0, r.t0 + 1) : 0; look.copy(s).setY(s.y + a.h * (a.doc.scale || 1) * THREE.MathUtils.lerp(c.aimH ?? 0.86, 0.3, low)); } }
+    const s = { p, to: look, f: m.x * (c.lens === 'fish' ? 0.62 : 1), roll: m.y }; if (c.moves?.length) { const a = this.actors.get(c.focusOn || c.follow || c.mount?.id); applyMoves(c, t, s, a ? a.h * (a.doc.scale || 1) : 1.7); } if (c.shake || c.jolts?.length) sway(c, t, s); if (extraSwing(this.tr, c)) swing(this.tr, s);
+    const g = c.free ? -1e9 : this.ground(p.x, p.z, p.y) + 0.08; if (p.y < g && this.place?.flat !== false) p.y = g; cam.position.copy(p); cam.up.set(0, 1, 0); cam.lookAt(look); if (s.roll) cam.rotateZ(s.roll * Math.PI / 180); cam.aspect = aspect; cam.fov = 2 * Math.atan(this.gate * 1000 / aspect / 2 / s.f) * 180 / Math.PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); cam.userData = { f: s.f, fstop: c.fstop ?? 2.8, focus: m.z, cam: c, look }; return cam;
   }
   /** Distance in focus: set by hand, on a chosen performer, or on whoever the lens is pointing at. */
   focusOf(cam) {
+    const c = cam.userData.cam; let F = this.focusBase(cam); if (!c?.racks?.length) return F; const f = V(0, 0, -1).applyQuaternion(cam.quaternion);
+    for (const r of [...c.racks].sort((a, b) => a.t - b.t)) { if (this.t <= r.t) break; const h = r.to && this.target(r.to); const T = h ? Math.max(0.2, h.sub(cam.position).dot(f)) : r.m || this.focusBase(cam); const u = ease('smooth', (this.t - r.t) / Math.max(0.05, r.dur)); F = 1 / ((1 - u) / F + u / T); } return F;
+  }
+  focusBase(cam) {
     const u = cam.userData, c = u.cam; if (u.focus) return u.focus; const list = [...this.actors.values()]; const f = V(0, 0, -1).applyQuaternion(cam.quaternion); if (c?.focusOn) { const h = this.target({ k: 'actor', id: c.focusOn }); if (h) return Math.max(0.2, h.sub(cam.position).dot(f)); }
     let s = 0, w = 0; for (const a of list) { const h = this.target({ k: 'actor', id: a.doc.id }).sub(cam.position); const z = h.dot(f); if (z < 0.2) continue; const an = h.angleTo(f); const k = Math.exp(-an * an * 60) / (1 + z * 0.12); s += z * k; w += k; } return w > 1e-3 ? s / w : u.look ? cam.position.distanceTo(u.look) : 5;
   }
-  /** Everything at time t. */
-  evaluate(t) {
-    this.t = t; const env = this.env(false); const list = [...this.actors.values()]; if (list.some((a) => (a.doc.look || a.doc.reach || []).length)) for (const a of list) { a.state.noIK = true; a.evaluate(this.freeze(a, t), env); a.state.noIK = false; }
+  /** Everything at film time `at`. */
+  evaluate(at) {
+    this.t = at; const t = this.story(at); const env = this.env(false); const list = [...this.actors.values()]; if (list.some((a) => (a.doc.look || a.doc.reach || []).length)) for (const a of list) { a.state.noIK = true; a.evaluate(this.freeze(a, t), env); a.state.noIK = false; }
     for (const a of list) { const ft = this.freeze(a, t); a.state.noIK = ft !== t; a.evaluate(ft, ft === t ? env : { ...env, physics: null }); if (ft !== t) { a.face(t); env.physics(a, t); } a.state.noIK = false; } for (const p of this.props.values()) this.poseProp(p, t);
   }
   freeze(a, t) { const r = this.phys?.actors.get(a.doc.id); return r && t >= r.t0 && !(r.dur && t > r.t0 + r.dur) ? r.t0 : t; }
   fitSun(cam, size) {
     const s = this.sun, big = this.place?.def.type === 'model' || this.place?.def.type === 'user'; const f = V(0, 0, -1).applyQuaternion(cam.quaternion), R = big ? 26 : 13; const c = cam.position.clone().add(f.setY(0).multiplyScalar(R * 0.75)); c.y = big ? cam.position.y * 0.3 : 1; const L = this.sunDir || V(0.4, 0.8, 0.3); const sh = s.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } const tx = 2 * R / size; const q = Q().setFromRotationMatrix(new THREE.Matrix4().lookAt(L, V(), V(0, 1, 0))); const l = c.clone().applyQuaternion(q.clone().invert()); l.x = Math.round(l.x / tx) * tx; l.y = Math.round(l.y / tx) * tx; c.copy(l.applyQuaternion(q)); s.target.position.copy(c); s.position.copy(c).addScaledVector(L, 90); s.target.updateMatrixWorld(); const k = sh.camera; if (k.right !== R) { k.left = k.bottom = -R; k.right = k.top = R; k.near = 1; k.far = 190; k.updateProjectionMatrix(); } sh.radius = 2.2;
   }
-  texts(t) { const o = []; for (const x of this.doc.titles || []) if (t >= x.t && t <= x.t + x.dur) o.push({ text: x.text, style: x.style, size: x.size, color: x.color, a: Math.round(Math.min(1, (t - x.t) / 0.5, (x.t + x.dur - t) / 0.5) * 20) / 20 }); if (this.doc.subs !== false) for (const a of this.doc.actors) for (const l of a.lines || []) if (l.text && t >= l.t && t <= l.t + l.dur) o.push({ text: l.text, style: 'sub', a: 1 }); return o; }
+  texts(t) { const o = [], s = this.story(t); for (const x of this.doc.titles || []) if (t >= x.t && t <= x.t + x.dur) o.push({ text: x.text, style: x.style, size: x.size, color: x.color, a: Math.round(Math.min(1, (t - x.t) / 0.5, (x.t + x.dur - t) / 0.5) * 20) / 20 }); if (this.doc.subs !== false) for (const a of this.doc.actors) for (const l of a.lines || []) if (l.text && s >= l.t && s <= l.t + l.dur) o.push({ text: l.text, style: 'sub', a: 1 }); return o; }
   /** Final picture of `cam` at the current time, w x h pixels, into `target` (null = canvas). */
-  render(cam, w, h, q = this.e.quality, target = null, extra = {}) {
-    const d = this.doc, P = this.place; if (!P) return; const g = d.grade || {}; this.e.post.size(w, h, q.samples, q.taps); this.fitSun(cam, q.shadow); cutaway(P, cam); const u = cam.userData; const F = this.focusOf(cam), f = (u.f || 35) / 1000, N = u.fstop || 0; const sensorH = 0.036 / cam.aspect; const coc = extra.dof === false || !N || N > 21 ? 0 : 0.5 * (f * f / (N * Math.max(0.05, F - f))) / sensorH; const t = this.t || 0; const fi = d.fadeIn || 0, fo = d.fadeOut || 0; const fade = extra.clean ? 1 : Math.min(fi ? smooth(t, 0, fi) : 1, fo ? 1 - smooth(t, d.dur - fo, d.dur - 0.04) : 1);
-    const wide = { '2.39': 2.39, '2': 2, '1.85': 1.85 }[d.bars]; const bars = wide && !extra.clean ? Math.max(0, (1 - cam.aspect / wide) / 2) : 0;
-    this.e.post.render(this.scene, cam, { focus: F, coc, look: g.look, temp: g.temp, exposure: (g.exp ?? 1) * P.exposure, vignette: g.vig ?? 0.25, grain: g.grain ?? 0.03, bloom: g.bloom ?? 0.35, ao: q.ao, seed: Math.floor(t * 24) % 997, fade, bars }, target); if (!extra.clean) this.e.titles(this.texts(t), w, h, target, bars);
+  render(cam, w, h, q = this.e.quality, target = null, extra = {}) { const g = extra.clean ? null : this.unseen(cam); if (g) g.visible = false; try { this.draw(cam, w, h, q, target, extra); } finally { if (g) g.visible = true; } }
+  draw(cam, w, h, q, target, extra) {
+    const d = this.doc, P = this.place; if (!P) return; const g = d.grade || {}; this.e.post.size(w, h, q.samples, q.taps); this.fitSun(cam, q.shadow); cutaway(P, cam); const u = cam.userData; const F = this.focusOf(cam), f = (u.f || 35) / 1000, N = u.fstop || 0; const x = extra.clean ? optics() : optics(u.cam, g); const sensorH = this.gate / cam.aspect; const cocAt = (F) => x.dofx * 0.5 * (f * f / (N * Math.max(0.05, F - f))) / sensorH; const coc = extra.dof === false || !N || N > 21 ? 0 : cocAt(F); const t = this.t || 0; const fi = d.fadeIn || 0, fo = d.fadeOut || 0; const fade = extra.clean ? 1 : Math.min(fi ? smooth(t, 0, fi) : 1, fo ? 1 - smooth(t, d.dur - fo, d.dur - 0.04) : 1);
+    const wide = +d.bars || 0; const bars = wide && !extra.clean ? Math.max(0, (1 - cam.aspect / wide) / 2) : 0, sides = wide && !extra.clean ? Math.max(0, (1 - wide / cam.aspect) / 2) : 0;
+    const sp = !extra.clean && u.cam?.split, sh = sp?.to && coc && this.target(sp.to); const F2 = sh ? Math.max(0.2, sh.sub(cam.position).dot(V(0, 0, -1).applyQuaternion(cam.quaternion))) : 0; const tr = extra.clean ? null : this.tr; const pic = (o) => ({ focus: F, tiltY: x.tilt ? this.levelOf(cam) : 0.46, coc, look: g.look, temp: g.temp, exposure: (g.exp ?? 1) * P.exposure, vignette: (g.vig ?? 0.25) + x.vig, grain: (g.grain ?? 0.03) + x.grain, bloom: (g.bloom ?? 0.35) + x.glow, ao: q.ao, seed: Math.floor(t * 24) % 997, fade: tr?.k === 'black' ? fade * Math.abs(tr.u * 2 - 1) ** 0.8 : fade, flash: tr?.k === 'white' ? (1 - Math.abs(tr.u * 2 - 1)) ** 1.5 : 0, glitch: tr?.k === 'glitch' ? 1 - Math.abs(tr.u * 2 - 1) : 0, bars, sides, time: t, x, split: F2 ? { F: F2, coc: cocAt(F2), at: sp.x ?? 0.5, side: sp.side || 1 } : null, smear: extra.clean ? null : this.smear(u.cam, t, tr), ...o });
+    const o = pic(); if (extra.part) return this.e.post.expose(this.scene, cam, o, extra.part); if (!extra.developed) this.e.post.expose(this.scene, cam, o); this.e.post.develop(o, target, !!extra.developed); if (!extra.clean && !extra.bare) this.e.titles(this.texts(t), w, h, target, bars);
   }
+  /** Height in the picture of the person in focus, for the sharp band of a tilted lens. */
+  levelOf(cam) { const c = cam.userData.cam, h = c?.focusOn && this.target({ k: 'actor', id: c.focusOn }); if (!h) return 0.46; const y = (h.project(cam).y + 1) / 2; return Math.min(0.85, Math.max(0.15, y)); }
+  /** The performer whose eyes the camera is looking through is not in the picture. */
+  unseen(cam) { const m = cam.userData.cam?.mount, a = m?.k === 'pov' && this.actors.get(m.id); return a?.group || null; }
+  smear(c, t, tr) { const o = smearOf(c, t); if (tr) { const v = 1 - Math.abs(tr.u * 2 - 1); if (tr.k === 'whip') o[0] += 0.3 * v * v; if (tr.k === 'zoom') o[2] += 0.3 * v * v; } return o[0] || o[2] ? o : null; }
+  /** The finished film frame at t: active camera, transition and motion blur. `blur`: pictures per frame for a moving shutter (0 = none). */
+  picture(t, w, h, q = this.e.quality, target = null, { blur = 0, fps = 24 } = {}) {
+    const cuts = [...(this.doc.cuts || [])].sort((a, b) => a.t - b.t), asp = w / h, main = this.activeCam(t); if (!main) return null; this.tr = transitionAt(cuts, t); const tr = this.tr, post = this.e.post; const sh = (this.doc.grade?.shutter || 0) / 360 / fps;
+    const take = (c, tg, bare) => { const at = (x) => { this.shoot(c, x, this.cam, asp); this.evaluate(x); }; let n = 1; if (blur > 1 && sh) n = this.steps(c, t, sh, asp, blur); if (n > 1) { let a = 0, b = this.doc.dur; if (!tr?.two) for (const x of cuts) { if (x.t <= t + 1e-6) a = x.t; else { b = x.t - 1e-4; break; } } for (let i = 0; i < n; i++) { at(Math.min(b, Math.max(a, t + ((i + 0.5) / n - 0.5) * sh))); this.render(this.cam, w, h, q, null, { part: { i, n } }); } at(t); this.render(this.cam, w, h, q, tg, { developed: true, bare }); } else { at(t); this.render(this.cam, w, h, q, tg, { bare }); } };
+    if (tr?.two) { const from = this.doc.cams.find((c) => c.id === tr.from) || main; const [A, B] = post.pair(w, h); take(from, A, true); take(main, B, true); const wide = +this.doc.bars || 0; post.mixPair(TWO_INDEX[tr.k], ease('smooth', tr.u), tr.dir, target); this.e.titles(this.texts(t), w, h, target, wide ? Math.max(0, (1 - asp / wide) / 2) : 0); } else take(main, target, false); this.tr = null; return this.cam;
+  }
+  /** How many pictures a moving shutter needs so its trail has no gaps. */
+  steps(c, t, sh, asp, max) { const A = this.tmpA ||= new THREE.PerspectiveCamera(), B = this.tmpB ||= new THREE.PerspectiveCamera(); this.shoot(c, t - sh / 2, A, asp); this.shoot(c, t + sh / 2, B, asp); let d = 0; for (const [x, y] of [[0, 0], [-0.8, -0.6], [0.8, 0.6]]) { const p = V(x, y, 0.5).unproject(A).sub(A.position).normalize().multiplyScalar(A.position.distanceTo(A.userData.look) || 4).add(A.position), q = p.clone().project(A), r = p.project(B); d = Math.max(d, Math.hypot(q.x - r.x, q.y - r.y)); } return Math.min(max, Math.max(Math.ceil(max / 2), Math.ceil(d / 0.012))); }
   /** Rebuilds what was lost when the graphics card reset. */
   async restore() { forgetEnvironments(); this.placeKey = ''; await this.sync(); await this.settle(); }
   dispose() { this.disposed = true; this.place?.dispose(); for (const a of this.actors.values()) { a.dispose(); this.e.hold(a.assetId, -1); } this.actors.clear(); this.scene.clear(); }

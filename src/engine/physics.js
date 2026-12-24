@@ -62,7 +62,7 @@ function hull(prop) { // convex points of a prop in its own frame, scaled
 
 /** Simulates the take. Returns {t0, actors:Map(id->{t0,parts,frames}), props:Map(id->{t0,frames})} */
 export async function bake(rt, onProgress) {
-  const doc = rt.doc; const evs = []; for (const a of rt.actors.values()) for (const e of a.doc.phys || []) if (a.human && e.t < doc.dur) evs.push({ t: e.t, a, e }); const dyn = [...rt.props.values()].filter((p) => p.doc.dyn);
+  const doc = rt.doc; const evs = []; for (const a of rt.actors.values()) for (const e of a.doc.phys || []) if (a.human && e.t < rt.storyEnd) evs.push({ t: e.t, a, e }); const dyn = [...rt.props.values()].filter((p) => p.doc.dyn);
   if (!evs.length && !dyn.length) return null; await loadPhysics(); const t0 = Math.max(0, Math.min(...evs.map((e) => e.t), ...dyn.map((p) => p.doc.dyn.t || 0)));
   const world = new R.World({ x: 0, y: -9.81, z: 0 }); world.timestep = 1 / HZ; world.numSolverIterations = 8; const props = new Map(), actors = new Map();
   for (const a of rt.actors.values()) a.evaluate(t0, rt.env(true)); for (const p of rt.props.values()) rt.poseProp(p, t0, true);
@@ -73,7 +73,7 @@ export async function bake(rt, onProgress) {
   // everybody still acting pushes with solid limbs
   const kin = []; const near = [...rt.actors.values()].filter((a) => a.human && spots.some((s) => s.distanceTo(a.group.position) < 12)); let bit = 1;
   for (const a of near) { const bodies = []; const gr = (((1 << (bit % 15)) << 16) | (0xffff & ~(1 << (bit % 15)))) >>> 0; for (const [ro, end, r] of [['spine', 'neck', 0.15], ['thighL', 'calfL', 0.08], ['calfL', 'footL', 0.06], ['thighR', 'calfR', 0.08], ['calfR', 'footR', 0.06], ['foreArmL', 'handL', 0.05], ['foreArmR', 'handR', 0.05], ['footL', 'toeL', 0.045], ['footR', 'toeR', 0.045]]) { if (!a.rig.roles[ro] || !a.rig.roles[end]) continue; const p = a.world(ro), q = a.world(end); const b = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)); world.createCollider(R.ColliderDesc.capsule(p.distanceTo(q) / 2, r).setCollisionGroups(gr).setFriction(0.6), b); bodies.push([b, ro, end]); } kin.push({ a, bodies, bit: bit % 15, prev: new Map(), dead: false }); bit++; }
-  const end = Math.min(doc.dur, t0 + 40), steps = Math.ceil((end - t0) * HZ); const dolls = []; const ratio = HZ / REC; let clock = performance.now();
+  const end = Math.min(rt.storyEnd, t0 + 40), steps = Math.ceil((end - t0) * HZ); const dolls = []; const ratio = HZ / REC; let clock = performance.now();
   for (let i = 0; i <= steps; i++) {
     const t = t0 + i / HZ;
     if (i % ratio === 0) {

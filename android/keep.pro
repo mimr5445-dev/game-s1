@@ -1,3 +1,3 @@
 -keepattributes *Annotation*
--keep class com.studio04.film.** { *; }
+-keep class com.studio04.** { *; }
 -dontwarn **

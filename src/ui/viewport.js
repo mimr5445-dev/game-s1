@@ -25,24 +25,28 @@ export class Viewport {
   lookFrom(cam) { this.free.position.copy(cam.position); const d = cam.userData.look ? cam.position.distanceTo(cam.userData.look) : 4; this.orbit.target.copy(cam.position).add(V(0, 0, -1).applyQuaternion(cam.quaternion).multiplyScalar(Math.max(0.5, d))); this.free.fov = cam.fov; this.free.updateProjectionMatrix(); this.orbit.update(); this.dirty = 2; }
   frameOn(p, dist = 4, h = 1) { const d = this.free.position.clone().sub(this.orbit.target).normalize(); if (d.lengthSq() < 0.1) d.set(0.4, 0.2, 1).normalize(); this.orbit.target.copy(p).add(V(0, h, 0)); this.free.position.copy(this.orbit.target).addScaledVector(d, dist); this.orbit.update(); this.dirty = 2; }
   get dur() { return this.rt?.doc.dur || 1; }
-  seek(t) { this.t = Math.max(0, Math.min(this.dur, t)); this.dirty = 2; if (this.playing) this.startAudio(); this.ontime?.(this.t); }
+  seek(t) { this.t = Math.max(0, Math.min(this.dur, t)); this.dirty = 2; this.until = null; if (this.playing) this.startAudio(); this.ontime?.(this.t); }
   async play() { if (!this.rt || this.playing) return; if (this.t >= this.dur - 0.03) this.t = 0; if (this.rt.want && this.rt.want !== this.rt.physKey) { this.onbusy?.('حساب الفيزياء'); await this.rt.ensurePhysics((f) => this.onbusy?.('حساب الفيزياء ' + Math.round(f * 100) + '٪')); this.onbusy?.(null); } this.playing = true; this.clock = performance.now(); this.slow = { n: 0, t: 0 }; if (this.dyn < 1) this.fit(); this.startAudio(); this.onplay?.(true); }
   startAudio() { if (this.speed === 1 && !this.mute) { const p = this.player.play(this.rt.doc, this.t); p?.catch?.(() => {}); } }
-  pause() { if (!this.playing) return; this.playing = false; if (this.dyn < 1) this.fit(); this.player.stop(); this.dirty = 2; this.onplay?.(false); }
+  pause() { this.until = null; if (!this.playing) return; this.playing = false; if (this.dyn < 1) this.fit(); this.player.stop(); this.dirty = 2; this.onplay?.(false); }
   toggle() { this.playing ? this.pause() : this.play(); }
   tick() {
     const now = performance.now(), dt = Math.min(0.2, (now - this.clock) / 1000); this.clock = now; if (this.hold || !this.rt?.place || !this.canvas.isConnected) return; if (this.mode === 'free' && this.orbit.enabled) this.orbit.update();
-    if (this.playing) { this.t += dt * this.speed; if (this.t >= this.dur) { if (this.loop) { this.t = 0; this.startAudio(); } else { this.t = this.dur; this.pause(); this.onend?.(); } } this.dirty = Math.max(this.dirty, 1); this.ontime?.(this.t); this.pace(dt); }
+    if (this.playing) { this.t += dt * this.speed; if (this.until != null && this.t >= this.until) { this.t = this.until; this.pause(); } if (this.t >= this.dur) { if (this.loop) { this.t = 0; this.startAudio(); } else { this.t = this.dur; this.pause(); this.onend?.(); } } this.dirty = Math.max(this.dirty, 1); this.ontime?.(this.t); this.pace(dt); }
     if (!this.playing && !this.dragging && this.rt.want && this.rt.want !== this.rt.physKey && !this.rt.baking && now - (this.edited || 0) > 350) { this.onbusy?.('حساب الفيزياء'); this.rt.ensurePhysics().then(() => { this.dirty = 2; this.onbusy?.(null); }); }
-    if (this.dirty <= 0 || this.rt.baking) return; this.dirty--; this.draw(); this.fps = this.playing ? (this.fps || 30) * 0.9 + 0.1 / Math.max(0.004, dt) : this.fps;
+    if (this.dirty <= 0 && this.blurAt && now > this.blurAt && !this.playing && !this.rt.baking) { this.blurAt = 0; this.draw(8); return; }
+    if (this.dirty <= 0 || this.rt.baking) return; this.dirty--; this.draw(); this.blurAt = !this.playing && this.mode === 'cam' && this.rt.doc.grade?.shutter ? now + 300 : 0; this.fps = this.playing ? (this.fps || 30) * 0.9 + 0.1 / Math.max(0.004, dt) : this.fps;
   }
   /** Phones: fewer pixels while playing if the picture cannot keep up; full sharpness again on pause. */
   pace(dt) { const s = this.slow; if (!touch || !s || ++s.n < 12) return; s.t += dt; if (s.n < 36) return; const avg = s.t / 25; this.slow = { n: 0, t: 0 }; if (avg > 0.041 && this.dyn > 0.45) { this.dyn = Math.max(0.45, this.dyn * 0.8); this.fit(); } }
-  draw() {
-    const rt = this.rt; const c = rt.activeCam(this.t); let cam; if (c) rt.shoot(c, this.t, rt.cam, this.mode === 'cam' ? this.canvas.width / this.canvas.height : this.aspect); rt.evaluate(this.t);
+  /** `blur`: pictures per frame for motion blur; used once the picture stands still. */
+  draw(blur = 0) {
+    const rt = this.rt; const c = rt.activeCam(this.t); let cam; if (this.mode === 'cam' && c && !this.beforeDraw) { this.eye = rt.picture(this.t, this.canvas.width, this.canvas.height, { ...QUALITY[this.quality] }, null, { blur, fps: this.filmFps || 24 }); this.helpers(); if (this.bones) this.drawOver(this.eye); this.afterDraw?.(); return; }
+    if (c) rt.shoot(c, this.t, rt.cam, this.mode === 'cam' ? this.canvas.width / this.canvas.height : this.aspect); rt.evaluate(this.t);
     if (this.mode === 'cam' && c) cam = rt.cam; else { cam = this.free; cam.updateMatrixWorld(true); cam.userData = { f: 35, fstop: 0 }; } this.eye = cam; this.beforeDraw?.(cam); const q = { ...QUALITY[this.quality] }; rt.render(cam, this.canvas.width, this.canvas.height, q, null, this.mode === 'cam' ? {} : { clean: true, dof: false });
-    this.helpers(); if (this.mode === 'free' || this.bones) { const r = this.e.renderer; r.setRenderTarget(null); r.toneMapping = THREE.NoToneMapping; r.clearDepth(); r.render(this.over, cam); } this.afterDraw?.();
+    this.helpers(); if (this.mode === 'free' || this.bones) this.drawOver(cam); this.afterDraw?.();
   }
+  drawOver(cam) { const r = this.e.renderer; r.setRenderTarget(null); r.toneMapping = THREE.NoToneMapping; r.clearDepth(); r.render(this.over, cam); }
   xy(p) { const v = p.clone().project(this.eye || this.free); return { x: (v.x + 1) / 2 * this.cw, y: (1 - v.y) / 2 * this.ch, z: v.z }; }
   ray(e) { const r = this.canvas.getBoundingClientRect(); const p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); const c = new THREE.Raycaster(); c.setFromCamera(p, this.eye || this.free); c.firstHitOnly = true; return c; }
   groundHit(e) { const c = this.ray(e), P = this.rt.place; if (P.solid.length) { const h = c.intersectObjects(P.solid, false)[0]; if (h) return h.point; } const o = V(); return c.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), o) ? (o.setY(0).length() < 90 ? o : null) : null; }

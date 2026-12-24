@@ -281,6 +281,15 @@ export const LOOKS = {
   noir: { name: 'أبيض وأسود', con: 1.25, sat: 0, temp: 0, tint: [1, 1, 1], lift: 0 },
   faded: { name: 'فيلم قديم', con: 0.92, sat: 0.7, temp: 0.1, tint: [1.02, 1, 0.94], lift: 0.03 },
   thriller: { name: 'إثارة', con: 1.2, sat: 0.75, temp: -0.08, tint: [0.96, 1.02, 1], shadow: [0.9, 1.03, 1.05], lift: 0 },
+  teal: { name: 'فيروزي وبرتقالي (أكشن)', con: 1.15, sat: 1.12, temp: 0.05, tint: [1.02, 1, 0.98], shadow: [0.72, 1.02, 1.12], hi: [1.06, 1, 0.9], lift: 0 },
+  bleach: { name: 'تبييض الفضة (حرب)', con: 1.32, sat: 0.38, temp: 0.01, tint: [1, 1, 0.98], shadow: [0.96, 1, 1.02], lift: -0.01 },
+  desert: { name: 'صحراء ملتهبة', con: 1.12, sat: 1.08, temp: 0.26, tint: [1.05, 1, 0.9], shadow: [1.08, 0.98, 0.82], hi: [1.03, 1, 0.9], lift: 0.01 },
+  night: { name: 'ليل أمريكي (نهار كأنه ليل)', con: 1.16, sat: 0.5, temp: -0.34, tint: [0.34, 0.38, 0.46], shadow: [0.8, 0.94, 1.15], lift: 0 },
+  neon: { name: 'مدينة نيون', con: 1.18, sat: 1.28, temp: -0.1, tint: [1.02, 0.96, 1.08], shadow: [0.92, 0.88, 1.25], hi: [1.06, 0.95, 1.04], lift: 0.006 },
+  techni: { name: 'تكنيكولور الخمسينيات', con: 1.14, sat: 1.45, temp: 0.05, tint: [1.04, 1, 0.98], lift: 0 },
+  pastel: { name: 'باستيل حالم', con: 0.86, sat: 0.86, temp: 0.05, tint: [1.05, 1.01, 1.02], shadow: [1.05, 1, 1.1], lift: 0.05 },
+  matrix: { name: 'أخضر رقمي', con: 1.18, sat: 0.72, temp: -0.02, tint: [0.92, 1.05, 0.9], shadow: [0.78, 1.12, 0.84], lift: 0 },
+  sepia: { name: 'ذكرى بنية', con: 1.02, sat: 0.22, temp: 0.12, tint: [1.08, 1, 0.84], shadow: [1.12, 1, 0.8], hi: [1.03, 1, 0.88], lift: 0.02 },
 };
 export const SURFACES = [['herringbone_parquet', 'باركيه'], ['laminate_floor_02', 'أرضية خشب'], ['wood_floor_deck', 'ألواح خشب'], ['concrete_floor_worn_001', 'خرسانة'], ['stone_tiles_02', 'بلاط حجري'], ['dirty_carpet', 'سجاد'], ['white_plaster_02', 'جبس أبيض'], ['beige_wall_001', 'جدار بيج'], ['blue_plaster_weathered', 'جبس أزرق قديم'], ['red_brick_03', 'طوب أحمر']];
 // Lamp positions of the Bistro street, from the original scene: x, y, z, colour, strength.
