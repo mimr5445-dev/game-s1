@@ -35,7 +35,7 @@ class Phone(private val app: MainActivity) {
     fun info(): String {
         val m = ActivityManager.MemoryInfo()
         (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(m)
-        return JSONObject().put("ram", m.totalMem / 1073741824.0).put("sdk", Build.VERSION.SDK_INT).put("model", Build.MODEL).toString()
+        return JSONObject().put("ram", m.totalMem / 1073741824.0).put("sdk", Build.VERSION.SDK_INT).put("model", Build.MODEL).put("turn", app.held).toString()
     }
 
     // ---------- versions (src/update.js) ----------
@@ -110,6 +110,10 @@ class Phone(private val app: MainActivity) {
 
     @JavascriptInterface
     fun alive() = app.versions.works()
+
+    /** Holds the screen: "lock" as it is, "land", "port", or "auto" to follow the phone. */
+    @JavascriptInterface
+    fun turn(way: String, keep: Boolean) = app.runOnUiThread { app.turn(way, keep) }
 
     @JavascriptInterface
     fun awake(on: Boolean) = app.runOnUiThread {

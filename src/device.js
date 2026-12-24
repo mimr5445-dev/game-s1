@@ -8,6 +8,11 @@ export const HERE = phone ? 'على هذا الهاتف' : 'في هذا المت
 /** Screen stays on and the processor holds a steady speed during long work. */
 export const awake = (on) => phone?.awake(on);
 
+/** Which way the screen is held: 'lock' as it is now, 'land', 'port', or 'auto' with the phone. Needs app 1.4.0 or newer. */
+export const canTurn = !!phone?.turn; let held = info.turn || 'lock';
+export const turned = () => held;
+export function turn(m, keep = true) { if (!canTurn) return; if (keep) held = m; phone.turn(m, keep); }
+
 const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
 /** Writes a file to the phone's Movies / Pictures / Download folder, piece by piece. Returns its address. */
 export async function phoneSave(blob, name) {

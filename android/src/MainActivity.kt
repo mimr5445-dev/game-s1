@@ -5,7 +5,9 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Insets
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -48,14 +50,17 @@ class MainActivity : Activity() {
         root = FrameLayout(this)
         root.setBackgroundColor(0xFF131618.toInt())
         setContentView(root)
-        // Leave room for the keyboard and for a camera cut-out.
+        turn(held, false)
+        fill()
+        // Only the keyboard takes room. The camera cut-out is passed on: the page fills the screen and keeps its buttons clear of it.
         root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
-                val i = insets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
-                v.setPadding(i.left, i.top, i.right, i.bottom)
-                WindowInsets.CONSUMED
+                v.setPadding(0, 0, 0, insets.getInsets(WindowInsets.Type.ime()).bottom)
+                WindowInsets.Builder(insets).setInsets(WindowInsets.Type.ime(), Insets.NONE).build()
             } else {
-                v.onApplyWindowInsets(insets)
+                @Suppress("DEPRECATION") val keys = insets.systemWindowInsetBottom.let { if (it > insets.stableInsetBottom) it else 0 }
+                v.setPadding(0, 0, 0, keys)
+                @Suppress("DEPRECATION") insets.consumeSystemWindowInsets()
             }
         }
         open(HOME)
@@ -219,10 +224,33 @@ class MainActivity : Activity() {
         }
     }
 
-    @Suppress("DEPRECATION")
+    /** Which way the screen is held, as chosen in the settings: it does not follow the phone's movement unless asked to. */
+    val held: String get() = getPreferences(MODE_PRIVATE).getString("turn", null) ?: "lock"
+
+    /** `keep`: remember it for the next time; otherwise it lasts until the next call (watching a film). */
+    fun turn(way: String, keep: Boolean) {
+        if (keep) getPreferences(MODE_PRIVATE).edit().putString("turn", way).apply()
+        requestedOrientation = when (way) {
+            "land" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            "port" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "auto" -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else -> ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        }
+    }
+
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
-        if (!has) return
+        if (has) fill()
+    }
+
+    /** The whole screen, beside the camera too, without the system bars. The page keeps its size when the bars are pulled in. */
+    @Suppress("DEPRECATION")
+    private fun fill() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
             window.insetsController?.apply {
@@ -230,12 +258,13 @@ class MainActivity : Activity() {
                 systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
         } else {
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
     }
 
     override fun onPause() { super.onPause(); web?.onPause() }
-    override fun onResume() { super.onResume(); web?.onResume() }
+    override fun onResume() { super.onResume(); web?.onResume(); fill() }
     override fun onDestroy() { storage?.countDown(); web?.let { root.removeView(it); it.destroy() }; web = null; super.onDestroy() }
 
     private fun note(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()

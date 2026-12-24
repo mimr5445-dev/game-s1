@@ -17,7 +17,7 @@ const app = {
   store, view: null,
   /** The renderer starts with the first stage, so the project list opens at once. */
   start() { if (this.engine) return; const c = document.createElement('canvas'); c.className = 'stagecanvas'; this.engine = new Engine(c, store); const hidden = document.createElement('div'); this.vp = new Viewport(this.engine, hidden); setStudio(this.engine, () => { this.vp.dirty = 3; }); if (import.meta.env.DEV) window.app = this; },
-  show(el) { rootEl.replaceChildren(el); },
+  show(el) { rootEl.replaceChildren(el); rootEl.scrollTop = 0; },
   onload: (f) => (e) => { if (e?.total) f(Math.min(1, e.loaded / e.total)); },
   refresh,
   async close() { up.on = null; const v = this.view; this.view = null; if (v instanceof Editor) { await this.poster(v); v.dispose(); } else v?.dispose?.(); },
@@ -34,7 +34,7 @@ const app = {
 };
 addEventListener('unhandledrejection', (e) => { if (e.reason?.name !== 'AbortError') console.error(e.reason); });
 // The phone's back button: closes what is open, then returns to the films. Returns false when there is nothing left to close.
-window.studioBack = () => { const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { d.close(); return true; } const v = app.view; if (!v) return false; if (v.pose && v.endPose) v.endPose(); else if (v.tab && v.openTab) v.openTab(null); else if (v.leave && v instanceof Lab) v.leave(); else app.home(); return true; };
+window.studioBack = () => { const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { d.close(); return true; } const v = app.view; if (!v) return false; if (v.watching) v.watch(false); else if (v.pose && v.endPose) v.endPose(); else if (v.tab && v.openTab) v.openTab(null); else if (v.leave && v instanceof Lab) v.leave(); else app.home(); return true; };
 (async () => {
   await checkKept();
   document.fonts?.load('600 20px "IBM Plex Sans Arabic"', 'فيلم'); try { await refresh(); } catch (e) { toast('لا يسمح هذا المتصفح بالحفظ المحلي؛ لن يُحفظ عملك.', 'bad'); console.error(e); }
