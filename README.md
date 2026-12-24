@@ -69,15 +69,15 @@ npm run preview    # يعرض نسخة الإنتاج
 
 الاستوديو القديم باقٍ في `/classic.html`.
 
-## Versions and small updates
+## الإصدارات والتحديثات الصغيرة
 
-The installed app keeps its characters and places. A new version is a small package (about 0.4 MB) that Android adds to the installed app as a split; its files are read before the app's own.
+يحتفظ التطبيق المثبّت بشخصياته وأماكنه. الإصدار الجديد حزمة صغيرة (نحو 0.4 ميغابايت) يضيفها أندرويد إلى التطبيق المثبّت (split APK)، وتُقرأ ملفاتها قبل ملفات التطبيق نفسه.
 
-1. Raise `version` in `package.json` and describe it in `updates/notes.json`.
-2. Run `node android/update.mjs` (same tools and the same signing key as `android/build.mjs`). It writes
-   - `updates/<version>.apk`: only the files that differ from the full app (`android/base.json`),
-   - `updates/index.json`: the list of versions,
-   - `release/studio04-<version>.apk`: the updater app with that version inside.
-3. Push. The updater on the phone lists the new version by itself, and can go back to an older one or to the original.
+1. ارفع `version` في `package.json` واكتب ما تغيّر في `updates/notes.json`.
+2. شغّل `node android/update.mjs` بأدوات `android/build.mjs` نفسها ومفتاح التوقيع نفسه. ينتج:
+   - `updates/<version>.apk`: الملفات التي تختلف عن التطبيق الكامل فقط (`android/base.json`).
+   - `updates/index.json`: قائمة الإصدارات.
+   - `release/studio04-<version>.apk`: تطبيق التحديثات وبداخله هذا الإصدار.
+3. ارفع التغييرات إلى GitHub. يعرض تطبيق التحديثات على الهاتف الإصدار الجديد، ويمكنه الرجوع إلى إصدار أقدم أو إلى الأصلي.
 
-`android/build.mjs` builds the full app and is needed only for a new base, for example when `MainActivity.kt` or `Phone.kt` changes. It also resets `android/base.json`, so older updates no longer fit that app.
+`android/build.mjs` يبني التطبيق الكامل، ولا يلزم إلا لأساس جديد، مثل تغيير `MainActivity.kt` أو `Phone.kt`. وهو يعيد كتابة `android/base.json`، فلا تعود التحديثات الأقدم صالحة لذلك التطبيق.
