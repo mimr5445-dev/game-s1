@@ -1,5 +1,5 @@
 // Mouth shapes from text (Arabic or Latin) and, when there is a recording, from its loudness.
-const MAP = {
+export const MOUTH = {
   ا: 'aa', أ: 'aa', إ: 'i', آ: 'aa', ى: 'aa', ع: 'aa', ح: 'aa', ه: 'aa', ة: 'aa', ء: 'aa', و: 'u', ؤ: 'u', ي: 'i', ئ: 'i', ب: 'pp', م: 'pp', ف: 'ff', ث: 'th', ذ: 'th', ظ: 'th', ت: 'dd', د: 'dd', ط: 'dd', ض: 'dd', ك: 'kk', ق: 'kk', غ: 'kk', خ: 'kk', ج: 'ch', ش: 'ch', س: 'ss', ص: 'ss', ز: 'ss', ن: 'nn', ل: 'nn', ر: 'rr', 'َ': 'aa', 'ُ': 'u', 'ِ': 'i',
   a: 'aa', e: 'e', i: 'i', o: 'o', u: 'u', y: 'i', b: 'pp', m: 'pp', p: 'pp', f: 'ff', v: 'ff', t: 'dd', d: 'dd', k: 'kk', g: 'kk', c: 'kk', q: 'kk', j: 'ch', s: 'ss', z: 'ss', x: 'ss', n: 'nn', l: 'nn', r: 'rr', h: 'aa', w: 'u',
 };
@@ -8,7 +8,7 @@ const VOWEL = { aa: 1, i: 1, u: 1, e: 1, o: 1 }; const cache = new Map();
 export const speakTime = (text) => Math.max(0.8, units(text).reduce((a, u) => a + u[1], 0));
 function units(text) {
   const o = []; const T = (text || '').toLowerCase(); let last = null;
-  for (const c of T) { if (/[\s]/.test(c)) { o.push(['sil', 0.055]); last = null; continue; } if (/[.!?؟،,;؛:…]/.test(c)) { o.push(['sil', /[,،:;؛]/.test(c) ? 0.22 : 0.42]); last = null; continue; } const v = MAP[c]; if (!v) continue;
+  for (const c of T) { if (/[\s]/.test(c)) { o.push(['sil', 0.055]); last = null; continue; } if (/[.!?؟،,;؛:…]/.test(c)) { o.push(['sil', /[,،:;؛]/.test(c) ? 0.22 : 0.42]); last = null; continue; } const v = MOUTH[c]; if (!v) continue;
     if (last && !VOWEL[last] && !VOWEL[v]) o.push(['aa', 0.045, 0.45]); o.push([v, VOWEL[v] ? 0.12 : 0.075]); last = v; }
   return o;
 }

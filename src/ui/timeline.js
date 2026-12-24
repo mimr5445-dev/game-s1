@@ -1,6 +1,6 @@
 // Multi-track timeline: shots, performers, dialogue, titles and sound.
 import { h, put, icon, ib, time } from './dom.js';
-import { motionName, mine } from './library.js';
+import { motionName, soundName } from './library.js';
 import { EXPRESSIONS } from '../engine/catalog.js';
 import { MOVES, story, film } from '../engine/cinema.js';
 import { camState, setTime } from './camera.js';
@@ -38,7 +38,7 @@ export class Timeline {
       row('فيزياء', 'zap', (a.phys || []).map((p) => ({ k: 'phys', o: p, a: a.id, t: p.t, dur: p.dur, label: 'سقوط حر الجسم', cls: 'phys', left: true, right: true })), { cls: 'sub', pick, add: () => this.ed.addPhys(a), addTip: 'إصابة وسقوط فيزيائي' }); }
     const dp = scene.props.filter((p) => p.dyn || p.attach || p.keys?.length); for (const p of dp) row(p.name, 'box', [...(p.attach ? [{ k: 'attach', o: { id: 'at' + p.id }, t: p.attach.from || 0, dur: Math.min(p.attach.to ?? 1e9, p.dyn?.t ?? 1e9, story(scene, scene.dur)) - (p.attach.from || 0), label: 'في اليد', cls: 'look', fixed: true, on: () => this.ed.select({ k: 'prop', id: p.id }) }] : []), ...(p.dyn ? [{ k: 'dyn', o: p.dyn, t: p.dyn.t, label: 'يبدأ السقوط', cls: 'pt phys', own: p }] : []), ...(p.keys || []).map((k) => ({ k: 'pkey', o: k, a: p.id, t: k.t, label: 'مفتاح', cls: 'pt cam' }))], { pick: () => this.ed.select({ k: 'prop', id: p.id }) });
     if (scene.titles.length || this.ed.showAll) row('النصوص', 'type', scene.titles.map((x) => ({ k: 'title', o: x, t: x.t, dur: x.dur, label: x.text, cls: 'title', left: true, right: true })), { add: () => this.ed.addTitle() });
-    if (scene.sounds.length || this.ed.showAll) row('الصوت', 'music', scene.sounds.map((x) => ({ k: 'sound', o: x, t: x.t, dur: x.dur, label: mine.find((m) => m.id === x.audio)?.title || mine.find((m) => m.id === x.audio)?.name || 'صوت', cls: 'sound', right: true })), { add: () => this.ed.addSound() });
+    if (scene.sounds.length || this.ed.showAll) row('الصوت', 'music', scene.sounds.map((x) => ({ k: 'sound', o: x, t: x.t, dur: x.dur, label: soundName(x.audio), cls: 'sound', right: true })), { add: () => this.ed.addSound() });
     put(this.rows, R); this.rows.style.width = lw() + W + 'px'; this.setTime(this.ed.t);
   }
   /** People and objects are timed by the performance; the timeline shows film time, so slow motion stretches them. */

@@ -17,29 +17,33 @@ export const QUICK = [['none', 'ثابتة'], ['push', 'تقترب'], ['pull', '
 /** Builds a camera for performer `a` at time t (and `b` for shots of two). */
 export function shotFor(rt, a, b, kind, move, t, dur, aspect = 16 / 9) {
   aspect = Math.max(aspect, +rt.doc.bars || 0); // black bars hide the top and bottom: frame for what stays visible
-  rt.evaluate(t); const A = rt.actors.get(a.id); if (!A) return null; const head = A.world('head') || A.group.position.clone().setY(A.h); const s = A.doc.scale || 1, foot = A.group.position.y, H = head.y - foot + 0.18 * s; const fwd = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), A.group.rotation.y); const right = V(-fwd.z, 0, fwd.x); // camera's right when it faces the performer
+  rt.evaluate(t); const A = rt.actors.get(a.id); if (!A) return null; const head = A.world('head') || A.group.position.clone().setY(A.h); const s = A.doc.scale || 1, foot = A.group.position.y, H = head.y - foot + 0.18 * s; const fwd = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), A.group.rotation.y); // somebody who looks aside is filmed from between body and gaze, so the face is seen and not the ear
+  const now = rt.story(t), eyes = !['back', 'ots', 'two', 'profile', 'bird'].includes(kind) && [...(A.doc.look || [])].reverse().find((l) => now >= l.t && now < l.t + l.dur && l.to?.k !== 'cam' && (l.w ?? 1) > 0.4), at0 = eyes && rt.target(eyes.to); if (at0) { const g = at0.sub(head).setY(0); if (g.lengthSq() > 0.04) { const y = Math.atan2(g.x, g.z) - Math.atan2(fwd.x, fwd.z), w = Math.atan2(Math.sin(y), Math.cos(y)); if (Math.abs(w) > 0.5) fwd.applyAxisAngle(V(0, 1, 0), Math.sign(w) * Math.min(1.3, Math.abs(w)) * 0.6); } }
+  const right = V(-fwd.z, 0, fwd.x); // camera's right when it faces the performer
   const B = b && rt.actors.get(b.id); const bh = B?.world('head'); const K = rt.gate * 1000 / 36; let roll = 0; let p, to, f = 50, fstop = 2.8; const face = head.clone().add(V(0, 0.06 * s, 0));
   // 180° rule: with two people every camera stays on the side of the line between them where the present camera is
   let keep = 1; if (bh) { const l = bh.clone().sub(head).setY(0), n = V(-l.z, 0, l.x), cur = rt.shoot(rt.activeCam(t) || { keys: [{ t: 0, p: [0, 1, 9], to: [0, 1, 0] }] }, t, new THREE.PerspectiveCamera()).position.clone().sub(head.clone().add(bh).multiplyScalar(0.5)); if (n.dot(cur) < 0) n.negate(); keep = right.dot(n) >= 0 ? 1 : -1; if (Math.abs(right.dot(n.normalize())) < 0.25) keep = 1; }
   const at = (d, side, up, target) => { to = target; p = target.clone().addScaledVector(fwd, d).addScaledVector(right, keep * side * d).add(V(0, up, 0)); };
+  // somebody lying down is filmed from the side, with the whole length of the body in the frame
+  const hip = A.world('hips'); let cx = head.x, cz = head.z, F0 = 1; if (hip && H < 0.75 * s && ['full', 'cowboy', 'wide', 'est', 'low', 'high'].includes(kind)) { const l = head.clone().sub(hip).setY(0); if (l.length() > 0.35 * s) { l.normalize(); const n = V(-l.z, 0, l.x); if (n.dot(fwd) < 0) n.negate(); fwd.copy(n); right.set(-n.z, 0, n.x); cx = hip.x; cz = hip.z; F0 = Math.max(1, 1.95 * s / aspect / (H * 1.22)); } }
   // distance that makes `h` metres fill the frame height at focal length f
   const fit = (h, lens) => h * lens / (36 / aspect);
   switch (kind) {
     case 'ecu': f = 100; fstop = 2.8; at(fit(0.17 * s, f), 0.2, 0, face.clone().add(V(0, 0.02 * s, 0))); break;
     case 'mcu': f = 65; fstop = 2.2; at(fit(0.62 * s, f), 0.3, 0.03, face.clone().add(V(0, -0.13 * s, 0))); break;
-    case 'cowboy': f = 40; fstop = 3.2; at(fit(H * 0.72, f), 0.28, 0.02, V(head.x, foot + H * 0.7, head.z)); break;
+    case 'cowboy': f = 40; fstop = 3.2; at(fit(H * F0 * 0.72, f), 0.28, 0.02, V(cx, foot + H * 0.7, cz)); break;
     case 'worm': f = 20; fstop = 5.6; at(1.35 * s, 0.25, 0, V(head.x, foot + H * 0.72, head.z)); p.y = foot + 0.12; break;
     case 'bird': f = 28; fstop = 5.6; to = V(head.x, foot + 0.9 * s, head.z); p = to.clone().addScaledVector(fwd, 0.08).setY(foot + 5.4); break;
-    case 'est': f = 21; fstop = 8; at(fit(H * 5, f), 0.5, 2.2, V(head.x, foot + H * 0.8, head.z)); break;
+    case 'est': f = 21; fstop = 8; at(fit(H * F0 * 5, f), 0.5, 2.2, V(cx, foot + H * 0.8, cz)); break;
     case 'dutch': f = 32; fstop = 2.8; roll = 14; at(fit(0.95 * s, f), 0.35, -0.12, face.clone().add(V(0, -0.2 * s, 0))); break;
     case 'hands': { f = 85; const L = A.world('handL'), R = A.world('handR'); to = !L || !R ? face.clone().add(V(0, -0.6 * s, 0)) : L.y > R.y + 0.12 ? L : R; const d = fit(0.42 * s, f); p = to.clone().addScaledVector(fwd, d).addScaledVector(right, keep * 0.35 * d).add(V(0, 0.18, 0)); break; }
     case 'closeup': f = 85; fstop = 2; at(fit(0.42 * s, f), 0.28, 0.02, face.clone().add(V(0, -0.045 * s, 0))); break;
     case 'medium': f = 50; at(fit(0.95 * s, f), 0.3, 0.05, face.clone().add(V(0, -0.27 * s, 0))); break;
-    case 'full': f = 35; fstop = 4; at(fit(H * 1.22, f), 0.25, 0.15, V(head.x, foot + H * 0.5, head.z)); break;
-    case 'wide': f = 24; fstop = 5.6; at(fit(H * 2.6, f), 0.45, 0.4, V(head.x, foot + H * 0.62, head.z)); break;
+    case 'full': f = 35; fstop = 4; at(fit(H * F0 * 1.22, f), 0.25, 0.15, V(cx, foot + H * 0.5, cz)); break;
+    case 'wide': f = 24; fstop = 5.6; at(fit(H * F0 * 2.6, f), 0.45, 0.4, V(cx, foot + H * 0.62, cz)); break;
     case 'profile': f = 50; to = face.clone().add(V(0, -0.2 * s, 0)); p = to.clone().addScaledVector(right, keep * fit(0.85 * s, f)).addScaledVector(fwd, 0.12); break;
-    case 'low': f = 28; fstop = 4; at(fit(H * 0.95, f), 0.2, 0, V(head.x, foot + H * 0.72, head.z)); p.y = foot + 0.35; break;
-    case 'high': f = 35; fstop = 4; at(fit(H * 1.1, f), 0.2, 0, V(head.x, foot + H * 0.6, head.z)); p.y = foot + H * 1.9; break;
+    case 'low': f = 28; fstop = 4; at(fit(H * F0 * 0.95, f), 0.2, 0, V(cx, foot + H * 0.72, cz)); p.y = foot + 0.35; break;
+    case 'high': f = 35; fstop = 4; at(fit(H * F0 * 1.1, f), 0.2, 0, V(cx, foot + H * 0.6, cz)); p.y = foot + H * 1.9; break;
     case 'back': f = 35; to = face.clone(); p = to.clone().addScaledVector(fwd, -1.7 * s).addScaledVector(right, 0.5).add(V(0, 0.12, 0)); to.addScaledVector(fwd, 3); break;
     case 'ots': if (bh) { f = 50; const d = face.clone().sub(bh).setY(0).normalize(), sd = V(-d.z, 0, d.x); const side = sd.dot(right) * keep >= 0 ? 1 : -1; p = bh.clone().addScaledVector(d, -0.75).addScaledVector(sd, 0.42 * side).add(V(0, 0.12, 0)); to = face.clone().addScaledVector(sd, 0.12 * side).add(V(0, -0.06, 0)); } else return shotFor(rt, a, null, 'medium', move, t, dur, aspect); break;
     case 'two': if (bh) { f = 35; fstop = 4; const mid = face.clone().add(bh).multiplyScalar(0.5), d = bh.clone().sub(face).setY(0), gap = d.length(); let n = V(-d.z, 0, d.x).normalize(); const cur = rt.cam.position.clone().sub(mid); if (n.dot(cur) < 0) n.negate(); to = mid.add(V(0, -0.3 * s, 0)); p = to.clone().addScaledVector(n, Math.max(fit(1.15 * s, f), fit((gap + 0.9) / aspect, f))).add(V(0, 0.12, 0)); } else return shotFor(rt, a, null, 'full', move, t, dur, aspect); break;
@@ -58,7 +62,7 @@ export function shotFor(rt, a, b, kind, move, t, dur, aspect = 16 / 9) {
   return cam;
 }
 /** Boxes around everything a camera can bump into or be hidden by, besides people and buildings. */
-export const furniture = (rt) => [...(rt.place?.group.children || []).filter((x) => rt.place.room && !x.userData.wall && (x.isMesh || x.isGroup)), ...[...rt.props.values()].map((x) => x.group)].map((x) => new THREE.Box3().setFromObject(x)).filter((b) => !b.isEmpty());
+export const furniture = (rt, only = () => true) => [...(rt.place?.group.children || []).filter((x) => rt.place.room && !x.userData.wall && (x.isMesh || x.isGroup)), ...[...rt.props.values()].filter((x) => only(x.doc)).map((x) => x.group)].map((x) => new THREE.Box3().setFromObject(x)).filter((b) => !b.isEmpty());
 export function clearView(rt, to, p) {
   const P = rt.place; const d = p.clone().sub(to), L = d.length(); if (L < 0.2) return p; d.divideScalar(L); let far = L;
   if (P?.solid.length) { const r = new THREE.Raycaster(to, d, 0.15, L + 0.3); r.firstHitOnly = true; const h = r.intersectObjects(P.solid, false)[0]; if (h) far = Math.max(0.5, h.distance - 0.25); }

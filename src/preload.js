@@ -4,7 +4,7 @@ import { primeMotions } from './engine/clips.js';
 import { SceneRuntime } from './engine/scene.js';
 import { phone, tier } from './device.js';
 
-const STORE = 'studio-media', LIST = '/__media.json', ORDER = ['anims', 'characters', 'thumbs', 'props', 'hdri', 'textures'];
+const STORE = 'studio-media', LIST = '/__media.json', ORDER = ['anims', 'characters', 'thumbs', 'props', 'hdri', 'textures', 'sounds'];
 /** Progress of keeping the files, for the first screen. `f` 0..1; `state`: '' (nothing to show), 'saving', 'done'. */
 export const keep = { f: 0, state: '', on: null };
 const say = (state, f) => { keep.state = state; keep.f = f; keep.on?.(); };

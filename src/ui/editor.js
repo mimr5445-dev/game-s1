@@ -12,7 +12,9 @@ import { inspector } from './inspector.js';
 import { browser, choose, KIND, motions, motionName, mine } from './library.js';
 import { SHOTS, QUICK, shotFor, walkTo, GAITS, PoseTool, r3 } from './direct.js';
 import { exportDialog } from './export.js';
+import { codeDialog } from './code.js';
 import { story, film } from '../engine/cinema.js';
+import { SOUND } from '../engine/sounds.js';
 import { cameraPanel, camState, dropTime, guide } from './camera.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -22,7 +24,7 @@ export class Editor {
     this.app = app; this.vp = app.vp; this.s = new Session(project); this.sel = null; this.tab = null; this.pose = null; this.boxmode = 'translate';
     this.poseTool = new PoseTool({ vp: this.vp, doc: () => this.actorDoc(), commit: (l) => this.s.commit(l) });
     this.build(); this.off = this.s.on((k) => this.changed(k)); this.key = (e) => this.keys(e); addEventListener('keydown', this.key); this.leave = () => { if (this.s.tm) this.s.flush(); }; addEventListener('visibilitychange', this.leave);
-    this.bindStage(); this.open(0);
+    this.bindStage(); this.opening = this.open(0);
   }
   get scene() { return this.s.scene; } get rt() { return this.vp.rt; } get t() { return this.vp.t; }
   /** Where the performance is: differs from the film time inside and after slow motion. People and objects are timed by it. */
@@ -34,7 +36,7 @@ export class Editor {
 
   build() {
     this.titleIn = h('input.title', { value: this.s.p.title, 'aria-label': 'اسم الفيلم', onchange: () => { this.s.p.title = this.titleIn.value.trim() || 'فيلم بلا اسم'; this.s.commit(); } }); this.state = h('span.state', { role: 'status' }, 'محفوظ'); this.undoB = ib('undo-2', 'تراجع (Ctrl+Z)', () => this.s.undo()); this.redoB = ib('redo-2', 'إعادة (Ctrl+Shift+Z)', () => this.s.redo());
-    const top = h('header.top', ib('arrow-right', 'كل الأفلام', () => this.app.home()), this.titleIn, this.state, h('div.grow'), this.undoB, this.redoB, btn('مختبر الشخصيات', 'bone', () => this.app.lab(this.actorDoc()?.asset, true), { cls: 'btn.quiet' }), btn('تصدير', 'download', () => { this.vp.pause(); exportDialog(this); }, { cls: 'btn.primary' }));
+    const top = h('header.top', ib('arrow-right', 'كل الأفلام', () => this.app.home()), this.titleIn, this.state, h('div.grow'), this.undoB, this.redoB, btn('مختبر الشخصيات', 'bone', () => this.app.lab(this.actorDoc()?.asset, true), { cls: 'btn.quiet' }), btn('الكود', 'code-xml', () => { this.vp.pause(); codeDialog(this.app, { ed: this }); }, { cls: 'btn.quiet', title: 'كود الفيلم: تصدير واستيراد وتعديل' }), btn('تصدير', 'download', () => { this.vp.pause(); exportDialog(this); }, { cls: 'btn.primary' }));
     this.rail = h('nav.rail', { 'aria-label': 'المكتبة' }); this.lib = h('aside.lib', { hidden: true }); this.host = h('div.stagebox'); this.badge = h('div.badge'); this.busyEl = h('div.busy', { hidden: true }); this.tip = h('div.tip', { hidden: true }); this.guideEl = h('div.guide'); this.host.append(this.guideEl, this.badge, this.busyEl, this.tip); this.bar = h('div.vbar'); this.trans = h('div.trans'); this.insp = h('aside.insp'); this.scenes = h('div.scenes'); this.tl = new Timeline(this);
     const grip = h('div.hgrip', { role: 'separator', 'aria-label': 'ارتفاع خط الزمن', onpointerdown: (e) => { grip.setPointerCapture(e.pointerId); const y = e.clientY, H = this.tl.el.offsetHeight; const m = (x) => { const v = Math.max(90, Math.min(innerHeight * 0.6, H + y - x.clientY)); this.root.style.setProperty('--tl', v + 'px'); }; grip.addEventListener('pointermove', m); grip.addEventListener('pointerup', () => grip.removeEventListener('pointermove', m), { once: true }); } });
     this.root = h('div.editor', top, h('div.work', this.rail, this.lib, h('main.center', this.bar, this.host, this.trans), this.insp), h('div.dock', grip, this.scenes, this.tl.el)); this.app.show(this.root); this.drawRail();
@@ -124,7 +126,7 @@ export class Editor {
   addPhys(a) { a.phys = []; this.add(a, 'phys', { dur: Math.max(1, +(story(this.scene, this.scene.dur) - this.now).toFixed(2)), part: 'upperChest', force: 90, dir: [0, 0.1, -1], tone: 0.35 }); }
   addTitle() { const o = { id: uid('t'), t: +this.t.toFixed(3), dur: 3, text: 'عنوان المشهد', style: 'title', size: 1 }; this.scene.titles.push(o); this.sel = { k: 'title', id: o.id }; this.s.commit(); }
   async addSound() { const it = await choose('audio', 'إضافة صوت'); if (it) this.putSound(it); }
-  putSound(it) { const a = it.user || mine.find((m) => m.id === it.id); const o = { id: uid('z'), t: +this.t.toFixed(3), audio: it.id, dur: +(a.dur || 5).toFixed(2), vol: 0.6, fi: 0.2, fo: 0.6 }; o.dur = Math.min(o.dur, Math.max(0.5, +(this.scene.dur - o.t).toFixed(2))); this.scene.sounds.push(o); this.sel = { k: 'sound', id: o.id }; this.s.commit(); }
+  putSound(it) { const a = it.user || SOUND[it.id] || mine.find((m) => m.id === it.id), bed = a.cat === 'amb' || a.cat === 'music'; const o = { id: uid('z'), t: +this.t.toFixed(3), audio: it.id, dur: a.loop ? 1e4 : +(a.dur || 5).toFixed(2), vol: bed ? 0.5 : 0.8, fi: bed ? 0.8 : 0, fo: bed ? 1.2 : 0.1, ...(a.loop ? { loop: true } : {}) }; o.dur = Math.min(o.dur, Math.max(0.5, +(this.scene.dur - o.t).toFixed(2))); this.scene.sounds.push(o); this.sel = { k: 'sound', id: o.id }; this.s.commit(); }
   boneMode(a) { this.vp.pause(); this.sel = { k: 'actor', id: a.id }; this.pose = a.id; this.vp.bones = true; this.free(); const act = this.rt.actors.get(a.id); if (act && this.vp.free.position.distanceTo(act.group.position) > 5) this.vp.frameOn(act.group.position, 3, 1); this.poseTool.role = null; this.poseTool.mode = 'rotate'; this.vp.dirty = 2; this.gzDirty = true; this.drawInsp(); this.tl.draw(); }
   endPose() { this.pose = null; this.vp.bones = false; this.vp.gizmo(null); this.vp.dirty = 2; this.gzDirty = true; this.drawInsp(); }
 

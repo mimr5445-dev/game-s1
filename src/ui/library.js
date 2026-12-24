@@ -5,6 +5,7 @@ import { Box3, Vector3 } from 'three';
 import { store, uid, newScene } from '../store.js';
 import { SceneRuntime } from '../engine/scene.js';
 import { importAudio, buffer, audioCtx } from '../engine/audio.js';
+import { SOUNDS, SOUND, SOUND_GROUPS } from '../engine/sounds.js';
 import { parseFile } from '../engine/loaders.js';
 import { addUserPack, userPacks } from '../engine/clips.js';
 import { CharacterModel } from '../engine/actor.js';
@@ -14,6 +15,8 @@ export let mine = []; export const refresh = async () => { mine = await store.as
 /** Motions inside imported files are registered once per visit. */
 export async function registerMotions() { await refresh(); for (const a of mine) if ((a.kind === 'motion' || (a.kind === 'character' && a.clips)) && !userPacks.has(a.id)) try { const f = await parseFile(a.name, await a.blob.arrayBuffer()); await addUserPack(a.id, f.scene, f.animations, { file: a.title }); } catch (e) { console.warn(a.name, e); } }
 export const motions = () => [...CLIPS, ...[...userPacks.values()].flatMap((p) => Object.values(p.meta))];
+/** Name and length of a sound, built in or imported. */
+export const soundName = (id) => SOUND[id]?.name || mine.find((m) => m.id === id)?.title || mine.find((m) => m.id === id)?.name || 'صوت';
 export const motionName = (id) => motions().find((c) => c.id === id)?.name || id;
 
 /** Pictures for the cards of imported people and props. The app hands over its engine once it is running. */
@@ -55,7 +58,8 @@ export function items(kind) {
   if (kind === 'place') return [...my(kind), ...PLACES.map((c) => ({ id: c.id, name: c.name, sub: c.type === 'pano' ? 'موقع مصوّر ٣٦٠' : c.type === 'model' ? 'مدينة ثلاثية الأبعاد' : c.type === 'set' ? 'ديكور قابل للتعديل' : 'خلفية محايدة', thumb: c.thumb, group: c.kind, src: c.source }))];
   if (kind === 'prop') return [...my(kind), ...PROPS.map((c) => ({ id: c.id, name: c.name, sub: '', thumb: c.thumb, group: c.kind, src: c.source }))];
   if (kind === 'motion') return motions().map((c) => ({ id: c.id, name: c.name, sub: c.loop ? 'متكررة' : 'مرة واحدة', group: CLIP_CATEGORIES.find((x) => x[0] === c.cat)?.[1] || 'مستوردة' }));
-  return my('audio');
+  const len = (x) => `${x < 10 ? +x.toFixed(1) : Math.round(x)} ث`;
+  return [...my('audio').map((a) => ({ ...a, dur: a.user.dur })), ...SOUNDS.map((x) => ({ id: x.id, name: x.name, sub: x.loop ? 'متكرر' : len(x.dur), group: SOUND_GROUPS[x.cat], dur: x.dur, loop: x.loop, cat: x.cat, src: 'CC0' }))];
 }
 const ACCEPT = { character: '.glb,.gltf,.fbx,.vrm', place: '.glb,.gltf,.fbx,.obj,.hdr,.jpg,.jpeg,.png,.webp', prop: '.glb,.gltf,.fbx,.obj', motion: '.fbx,.glb,.bvh', audio: 'audio/*' };
 const HELP = { character: 'GLB أو FBX أو VRM بهيكل عظمي (Mixamo، Unreal، Character Creator، VRM…)', place: 'مجسم GLB/FBX أو بانوراما 360 بصيغة HDR/JPG', prop: 'GLB أو FBX أو OBJ', motion: 'FBX من Mixamo أو GLB أو BVH: تُنقل الحركة تلقائياً لأي شخصية', audio: 'MP3 أو WAV أو M4A' };
@@ -65,13 +69,16 @@ export function browser(kind, { on, acts, empty, onimport } = {}) {
   const root = h('div.browser'); let q = '', g = 'الكل'; const grid = h('div.grid.' + kind);
   const draw = () => { const all = items(kind); const groups = ['الكل', ...new Set(all.flatMap((a) => a.tags || [a.group]))]; if (!groups.includes(g)) g = 'الكل'; put(chips, groups.length > 2 && groups.map((x) => h('button.chip', { type: 'button', 'aria-pressed': String(x === g), onclick: () => { g = x; draw(); } }, x)));
     const list = all.filter((a) => (g === 'الكل' || a.group === g || a.tags?.includes(g)) && (!q || (a.name + ' ' + a.sub + ' ' + a.id).toLowerCase().includes(q.toLowerCase())));
-    put(grid, list.map((a) => h('div.card', { title: a.src || '' }, h('button.hit', { type: 'button', 'aria-label': a.name, onclick: () => on?.(a) }, kind !== 'motion' && kind !== 'audio' && thumb(a.thumb, KIND[kind][0]), (kind === 'motion' || kind === 'audio') && icon(KIND[kind][0]), h('b', a.name), a.sub && h('small', a.sub), a.warn && h('small.warn', 'عظام غير مربوطة')), (acts || a.user) && h('div.cacts', acts?.(a), a.user && ib('trash-2', 'حذف', async () => { if (await ask('حذف الملف', `سيُحذف «${a.name}» من هذا الجهاز، وستفقده المشاهد التي تستخدمه.`)) { await store.removeAsset(a.id); await refresh(); draw(); } }))))); if (!list.length) add(grid, [h('p.empty', empty || (q ? 'لا توجد نتائج.' : 'لم تستورد شيئاً بعد.'))]); };
+    put(grid, list.map((a) => h('div.card', { title: a.src || '' }, h('button.hit', { type: 'button', 'aria-label': a.name, onclick: () => on?.(a) }, kind !== 'motion' && kind !== 'audio' && thumb(a.thumb, KIND[kind][0]), (kind === 'motion' || kind === 'audio') && icon(KIND[kind][0]), h('b', a.name), a.sub && h('small', a.sub), a.warn && h('small.warn', 'عظام غير مربوطة')), (acts || a.user || kind === 'audio') && h('div.cacts', acts?.(a), kind === 'audio' && ib('play', 'استمع', (e) => hear(a.id, e.currentTarget)), a.user && ib('trash-2', 'حذف', async () => { if (await ask('حذف الملف', `سيُحذف «${a.name}» من هذا الجهاز، وستفقده المشاهد التي تستخدمه.`)) { await store.removeAsset(a.id); await refresh(); draw(); } }))))); if (!list.length) add(grid, [h('p.empty', empty || (q ? 'لا توجد نتائج.' : 'لم تستورد شيئاً بعد.'))]); };
   const chips = h('div.chips'); const doImport = async (files) => { const r = await importMany(files, kind === 'place' ? 'place' : kind === 'prop' ? 'prop' : null); draw(); if (r.length) onimport?.(r[r.length - 1]); return r; };
   put(root, h('div.btools', h('label.search', icon('search'), h('input', { type: 'search', placeholder: 'بحث', 'aria-label': 'بحث', oninput: (e) => { q = e.target.value; draw(); } })), btn('استيراد', 'file-up', async () => doImport(await pick(ACCEPT[kind], true)), { cls: 'btn', title: HELP[kind] })), chips, grid, h('p.hint', 'للاستيراد: ' + HELP[kind] + '. يمكنك أيضاً إفلات الملف هنا.'));
   root.addEventListener('dragover', (e) => { e.preventDefault(); root.classList.add('drop'); }); root.addEventListener('dragleave', () => root.classList.remove('drop')); root.addEventListener('drop', (e) => { e.preventDefault(); root.classList.remove('drop'); if (e.dataTransfer.files.length) doImport([...e.dataTransfer.files]); }); root.draw = draw; draw(); return root;
 }
 export function choose(kind, heading) { return new Promise((ok) => { let v = null; const m = modal(heading, browser(kind, { on: (a) => { v = a; m.close(); } }), { wide: true, onclose: () => ok(v) }); }); }
-export async function preview(id) { const b = await buffer(id); if (!b) return; const c = audioCtx(), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(); return s; }
+let heard = null;
+/** Plays a sound from the list; a second press, or another sound, stops it. */
+async function hear(id) { const same = heard?.id === id; try { heard?.s?.stop(); } catch { /* ended */ } if (same) { heard = null; return; } const me = heard = { id }; const s = await preview(id); if (heard !== me) return s?.stop(); me.s = s; if (s) s.onended = () => { if (heard === me) heard = null; }; }
+export async function preview(id) { const b = await buffer(id); if (!b) return; const c = audioCtx(); if (c.state === 'suspended') await c.resume(); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(); return s; }
 
 /** Manual bone mapping for rigs whose names are not recognised. */
 export function mapDialog(asset, rig, done) {
