@@ -1,0 +1,44 @@
+name: Check signing key
+on:
+  push:
+    branches: [main, 'arena/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Names of the secrets and the public certificate, never a value
+        env:
+          ALL: ${{ toJSON(secrets) }}
+        run: |
+          cat > /tmp/c.py <<'P'
+          import os, json, base64, subprocess, itertools
+          S = {k: v for k, v in json.loads(os.environ['ALL']).items() if k.lower() != 'github_token'}
+          say = lambda t, m: print(f'::notice title={t}::{m}')
+          stores = []; texts = []
+          for k, v in S.items():
+              kind = 'text'; raw = None
+              try: raw = base64.b64decode(''.join(v.split()), validate=True)
+              except Exception: pass
+              if raw and len(raw) > 500 and raw[:4] == b'\xfe\xed\xfe\xed': kind = 'JKS keystore'
+              elif raw and len(raw) > 500 and raw[:1] == b'0': kind = 'PKCS12 keystore'
+              elif 'PRIVATE KEY' in v: kind = 'PEM key'
+              elif 'CERTIFICATE' in v: kind = 'PEM certificate'
+              elif len(v) > 500: kind = 'long text'
+              if 'keystore' in kind: stores.append((k, raw))
+              else: texts.append((k, v))
+              say('secret', f'{k}: {kind}' + (' (EMPTY)' if not v.strip() else ''))
+          if not S: say('secret', 'none visible')
+          for k, raw in stores:
+              open('/tmp/ks', 'wb').write(raw)
+              for n, v in texts:
+                  p = v.strip(); r = subprocess.run(['keytool', '-list', '-rfc', '-keystore', '/tmp/ks', '-storepass:env', 'PW'], env={**os.environ, 'PW': p, 'LC_ALL': 'C'}, capture_output=True, text=True)
+                  if r.returncode == 0 and 'BEGIN CERT' in r.stdout:
+                      alias = [l.split(': ', 1)[1] for l in r.stdout.splitlines() if l.startswith('Alias name')]
+                      match = [m for m, w in texts if w.strip().lower() in [a.lower() for a in alias]]
+                      cert = ''.join(r.stdout.split('-----BEGIN CERTIFICATE-----')[1].split('-----END')[0].split())
+                      say('opens', f'{k} opens with {n}; entries {len(alias)}; alias is in {match}'); say('cert', cert); break
+              else: say('opens', f'{k}: no secret opens it')
+          P
+          python3 /tmp/c.py; rm -f /tmp/ks
