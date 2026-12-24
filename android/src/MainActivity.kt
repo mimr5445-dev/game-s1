@@ -24,10 +24,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
+import org.json.JSONObject
 
-/** Shows the studio full screen. Every file comes from the APK, under one fixed address so saved films stay readable. */
+/** Shows the studio full screen. Files come from the version in use, then from the APK, under one fixed address so saved films stay readable. */
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
@@ -36,9 +38,13 @@ class MainActivity : Activity() {
     private var picking: ValueCallback<Array<Uri>>? = null
     private var mic: PermissionRequest? = null
     private var storage: CountDownLatch? = null
+    lateinit var versions: Versions
+        private set
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        @Suppress("DEPRECATION") val own = packageManager.getPackageInfo(packageName, 0)
+        versions = Versions(File(filesDir, "versions"), "${own.versionName} ${own.lastUpdateTime}")
         root = FrameLayout(this)
         root.setBackgroundColor(0xFF131618.toInt())
         setContentView(root)
@@ -79,6 +85,12 @@ class MainActivity : Activity() {
         w.loadUrl(url)
     }
 
+    /** Loads the page again, with the files of the version now in use. */
+    fun restart() = runOnUiThread { web?.apply { clearCache(true); loadUrl(HOME) } }
+
+    /** Hands an event to the page (src/update.js). */
+    fun tell(event: JSONObject) = runOnUiThread { web?.evaluateJavascript("window.studioUpdate && studioUpdate($event)", null) }
+
     private inner class Client : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
             if (req.url.host != HOST) return null
@@ -86,7 +98,7 @@ class MainActivity : Activity() {
             return try {
                 val type = TYPES[path.substringAfterLast('.', "")] ?: "application/octet-stream"
                 val text = type.startsWith("text/") || type.endsWith("json") || type.endsWith("svg+xml")
-                WebResourceResponse(type, if (text) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-cache"), assets.open("www/$path"))
+                WebResourceResponse(type, if (text) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-cache"), versions.read(path) ?: assets.open("www/$path"))
             } catch (e: IOException) {
                 WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), "".byteInputStream())
             }

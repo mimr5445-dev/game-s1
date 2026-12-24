@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- A piece that Android adds to the installed studio. Its files are read before the ones of the app itself. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.studio04.film" split="update">
-    <application android:hasCode="false" />
-</manifest>

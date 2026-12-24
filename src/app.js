@@ -5,6 +5,8 @@ import { Viewport } from './ui/viewport.js';
 import { Editor } from './ui/editor.js';
 import { Lab } from './ui/lab.js';
 import { home } from './ui/home.js';
+import { Settings } from './ui/settings.js';
+import { arrived, up } from './update.js';
 import { h, put, toast } from './ui/dom.js';
 import { store, newProject, newScene, uid } from './store.js';
 import { registerMotions, refresh, setStudio } from './ui/library.js';
@@ -18,10 +20,11 @@ const app = {
   show(el) { rootEl.replaceChildren(el); },
   onload: (f) => (e) => { if (e?.total) f(Math.min(1, e.loaded / e.total)); },
   refresh,
-  async close() { const v = this.view; this.view = null; if (v instanceof Editor) { await this.poster(v); v.dispose(); } else v?.dispose?.(); },
+  async close() { up.on = null; const v = this.view; this.view = null; if (v instanceof Editor) { await this.poster(v); v.dispose(); } else v?.dispose?.(); },
   /** Small picture of the open scene, for the project list. */
   async poster(ed) { try { const c = this.vp.canvas; if (!ed.rt?.place) return; const k = document.createElement('canvas'); k.width = 480; k.height = 270; const r = Math.max(480 / c.width, 270 / c.height); if (this.vp.mode !== 'cam') { this.vp.setMode('cam'); } this.vp.gizmo(null); this.vp.draw(); k.getContext('2d').drawImage(c, (480 - c.width * r) / 2, (270 - c.height * r) / 2, c.width * r, c.height * r); const blob = await new Promise((ok) => k.toBlob(ok, 'image/jpeg', 0.8)); await store.saveAsset({ id: 'th:' + ed.s.p.id, kind: 'poster', name: 'poster', blob }); } catch (e) { console.warn(e); } },
   async home() { await this.close(); this.show(await home(this)); location.hash = ''; },
+  async settings() { await this.close(); location.hash = 'settings'; this.view = new Settings(this); },
   async open(project, i = 0) { await this.close(); this.gl(); await registerMotions(); location.hash = 'film/' + project.id; const ed = this.view = new Editor(this, project); if (i) await ed.open(i); return ed; },
   async create(project) { await store.saveProject(project); return this.open(project); },
   async lab(asset, fromFilm) { const v = this.view; const back = fromFilm && v instanceof Editor ? { id: v.s.p.id, i: v.s.i } : null; await v?.s?.flush?.(); await this.close(); this.gl(); await registerMotions(); location.hash = 'lab'; this.view = new Lab(this, asset, back); },
@@ -35,5 +38,5 @@ window.studioBack = () => { const d = [...document.querySelectorAll('dialog[open
 (async () => {
   await checkKept();
   document.fonts?.load('600 20px "IBM Plex Sans Arabic"', 'فيلم'); try { await refresh(); } catch (e) { toast('لا يسمح هذا المتصفح بالحفظ المحلي؛ لن يُحفظ عملك.', 'bad'); console.error(e); }
-  const [k, id] = location.hash.slice(1).split('/'); if (k === 'film') { const p = (await store.projects()).find((x) => x.id === id); if (p) return app.open(p); } if (k === 'lab') return app.lab(); app.home();
-})().finally(() => preload(app));
+  const [k, id] = location.hash.slice(1).split('/'); if (k === 'film') { const p = (await store.projects()).find((x) => x.id === id); if (p) return app.open(p); } if (k === 'lab') return app.lab(); if (k === 'settings') return app.settings(); return app.home();
+})().then(() => { const m = arrived(); if (m) toast(...m); }).finally(() => preload(app));

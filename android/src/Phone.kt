@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -20,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** What the studio page can ask of the phone (src/device.js). Calls arrive on a background thread. */
@@ -35,6 +37,79 @@ class Phone(private val app: MainActivity) {
         (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(m)
         return JSONObject().put("ram", m.totalMem / 1073741824.0).put("sdk", Build.VERSION.SDK_INT).put("model", Build.MODEL).toString()
     }
+
+    // ---------- versions (src/update.js) ----------
+    @Volatile private var stopping = false
+    @Volatile private var fetching = false
+
+    @Suppress("DEPRECATION")
+    @JavascriptInterface
+    fun updates(): String {
+        val p = app.packageManager.getPackageInfo(app.packageName, 0)
+        val v = app.versions
+        return JSONObject().put("base", p.versionName).put("code", if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong())
+            .put("active", v.active).put("failed", v.failed).put("have", JSONArray(v.have())).put("index", v.index ?: JSONObject.NULL).toString()
+    }
+
+    /** Asks the project's releases for the list of versions. Answers with {k: "index"}. */
+    @JavascriptInterface
+    fun checkUpdates() {
+        Thread {
+            val say = JSONObject().put("k", "index")
+            try {
+                val t = app.versions.text("$RELEASES/latest/download/index.json")
+                JSONObject(t).getJSONArray("versions")
+                app.versions.index = t
+                say.put("index", t)
+            } catch (e: Exception) { say.put("error", e.message ?: "?") }
+            app.tell(say)
+        }.start()
+    }
+
+    /** Downloads one version: {version, url, sha256, size}. Answers with {k: "got"} many times, then "ready" or "error". */
+    @JavascriptInterface
+    fun getUpdate(what: String) {
+        if (fetching) return
+        fetching = true
+        stopping = false
+        Thread {
+            val o = JSONObject(what)
+            val version = o.getString("version")
+            val say = { k: String -> JSONObject().put("k", k).put("version", version) }
+            try {
+                val url = o.getString("url")
+                if (!url.startsWith("$RELEASES/download/")) throw Exception("address")
+                var last = 0L
+                app.versions.fetch(version, url, o.getString("sha256"), o.getLong("size"), { stopping }, { genuine(it) }) { n, all ->
+                    val now = System.nanoTime()
+                    if (n == 0L || n == all || now - last > 60_000_000) { last = now; app.tell(say("got").put("n", n).put("all", all)) }
+                }
+                app.tell(say("ready"))
+            } catch (e: Exception) { app.tell(say("error").put("error", e.message ?: "?")) } finally { fetching = false }
+        }.start()
+    }
+
+    /** Only packages signed with the key of this very app are accepted. */
+    @Suppress("DEPRECATION")
+    private fun genuine(f: File): Boolean {
+        val m = app.packageManager
+        val own = m.getPackageInfo(app.packageName, PackageManager.GET_SIGNATURES).signatures
+        val his = m.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNATURES)?.signatures
+        return !own.isNullOrEmpty() && !his.isNullOrEmpty() && own.toSet() == his.toSet()
+    }
+
+    @JavascriptInterface
+    fun stopUpdate() { stopping = true }
+
+    /** Puts a downloaded version to work ("" for the installed app) and starts the studio again. */
+    @JavascriptInterface
+    fun useUpdate(version: String): Boolean = app.versions.use(version).also { if (it) app.restart() }
+
+    @JavascriptInterface
+    fun dropUpdate(version: String) = app.versions.drop(version)
+
+    @JavascriptInterface
+    fun alive() = app.versions.works()
 
     @JavascriptInterface
     fun awake(on: Boolean) = app.runOnUiThread {
@@ -121,5 +196,9 @@ class Phone(private val app: MainActivity) {
     fun share(uri: String, type: String) = app.runOnUiThread {
         val send = Intent(Intent.ACTION_SEND).setType(type.substringBefore(';')).putExtra(Intent.EXTRA_STREAM, Uri.parse(uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try { app.startActivity(Intent.createChooser(send, null)) } catch (e: Exception) { /* nothing on the phone can take it */ }
+    }
+
+    private companion object {
+        const val RELEASES = "https://github.com/mimr5445-dev/game-s1/releases"
     }
 }
