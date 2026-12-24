@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Wrapper of an update: files and a signature, no code. The studio reads it; it is not installed as an app. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.studio04.film.pack">
-    <application android:hasCode="false" />
-</manifest>

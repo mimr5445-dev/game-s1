@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Insets
 import android.net.Uri
@@ -31,7 +32,7 @@ import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import org.json.JSONObject
 
-/** Shows the studio full screen. Files come from the version in use, then from the APK, under one fixed address so saved films stay readable. */
+/** Shows the studio full screen. Files come from the app itself, under one fixed address so saved films stay readable. */
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
@@ -40,13 +41,17 @@ class MainActivity : Activity() {
     private var picking: ValueCallback<Array<Uri>>? = null
     private var mic: PermissionRequest? = null
     private var storage: CountDownLatch? = null
-    lateinit var versions: Versions
+    lateinit var updates: Updates
         private set
+    @Suppress("DEPRECATION")
+    val own: PackageInfo by lazy { packageManager.getPackageInfo(packageName, 0) }
+    @Suppress("DEPRECATION")
+    val code: Long get() = if (Build.VERSION.SDK_INT >= 28) own.longVersionCode else own.versionCode.toLong()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        @Suppress("DEPRECATION") val own = packageManager.getPackageInfo(packageName, 0)
-        versions = Versions(File(filesDir, "versions"), "${own.versionName} ${own.lastUpdateTime}")
+        updates = Updates(File(filesDir, ApkProvider.DIR), File(applicationInfo.sourceDir), code)
+        File(filesDir, "versions").deleteRecursively() // before 1.5.0 updates lived beside the app
         root = FrameLayout(this)
         root.setBackgroundColor(0xFF131618.toInt())
         setContentView(root)
@@ -87,11 +92,11 @@ class MainActivity : Activity() {
         w.webViewClient = Client()
         w.webChromeClient = Chrome()
         root.addView(w, 0, FrameLayout.LayoutParams(MATCH, MATCH))
+        // a new version must not meet pages kept from the old one
+        val at = getPreferences(MODE_PRIVATE)
+        if (at.getLong("code", 0) != code) { w.clearCache(true); at.edit().putLong("code", code).apply() }
         w.loadUrl(url)
     }
-
-    /** Loads the page again, with the files of the version now in use. */
-    fun restart() = runOnUiThread { web?.apply { clearCache(true); loadUrl(HOME) } }
 
     /** Hands an event to the page (src/update.js). */
     fun tell(event: JSONObject) = runOnUiThread { web?.evaluateJavascript("window.studioUpdate && studioUpdate($event)", null) }
@@ -103,7 +108,7 @@ class MainActivity : Activity() {
             return try {
                 val type = TYPES[path.substringAfterLast('.', "")] ?: "application/octet-stream"
                 val text = type.startsWith("text/") || type.endsWith("json") || type.endsWith("svg+xml")
-                WebResourceResponse(type, if (text) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-cache"), versions.read(path) ?: assets.open("www/$path"))
+                WebResourceResponse(type, if (text) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-cache"), assets.open("www/$path"))
             } catch (e: IOException) {
                 WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), "".byteInputStream())
             }

@@ -42,13 +42,11 @@ class Phone(private val app: MainActivity) {
     @Volatile private var stopping = false
     @Volatile private var fetching = false
 
-    @Suppress("DEPRECATION")
     @JavascriptInterface
     fun updates(): String {
-        val p = app.packageManager.getPackageInfo(app.packageName, 0)
-        val v = app.versions
-        return JSONObject().put("base", p.versionName).put("code", if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong())
-            .put("active", v.active).put("failed", v.failed).put("have", JSONArray(v.have())).put("index", v.index ?: JSONObject.NULL).toString()
+        val p = app.own
+        val u = app.updates
+        return JSONObject().put("base", p.versionName).put("code", app.code).put("have", JSONArray(u.have())).put("index", u.index ?: JSONObject.NULL).toString()
     }
 
     /** Asks the project's releases for the list of versions. Answers with {k: "index"}. */
@@ -57,16 +55,16 @@ class Phone(private val app: MainActivity) {
         Thread {
             val say = JSONObject().put("k", "index")
             try {
-                val t = app.versions.text("$RELEASES/latest/download/index.json")
+                val t = app.updates.text("$RELEASES/latest/download/index.json")
                 JSONObject(t).getJSONArray("versions")
-                app.versions.index = t
+                app.updates.index = t
                 say.put("index", t)
             } catch (e: Exception) { say.put("error", e.message ?: "?") }
             app.tell(say)
         }.start()
     }
 
-    /** Downloads one version: {version, url, sha256, size}. Answers with {k: "got"} many times, then "ready" or "error". */
+    /** Downloads one version: {version, url, sha256, size, patch?: {url, sha256, size}}. Answers with {k: "got"} many times, then "ready" or "error". */
     @JavascriptInterface
     fun getUpdate(what: String) {
         if (fetching) return
@@ -77,10 +75,12 @@ class Phone(private val app: MainActivity) {
             val version = o.getString("version")
             val say = { k: String -> JSONObject().put("k", k).put("version", version) }
             try {
-                val url = o.getString("url")
-                if (!url.startsWith("$RELEASES/download/")) throw Exception("address")
+                val from = { j: JSONObject ->
+                    if (!j.getString("url").startsWith("$RELEASES/download/")) throw Exception("address")
+                    Updates.Source(j.getString("url"), j.getString("sha256"), j.getLong("size"))
+                }
                 var last = 0L
-                app.versions.fetch(version, url, o.getString("sha256"), o.getLong("size"), { stopping }, { genuine(it) }) { n, all ->
+                app.updates.fetch(version, from(o), o.optJSONObject("patch")?.let(from), { stopping }, { genuine(it) }) { n, all ->
                     val now = System.nanoTime()
                     if (n == 0L || n == all || now - last > 60_000_000) { last = now; app.tell(say("got").put("n", n).put("all", all)) }
                 }
@@ -89,27 +89,28 @@ class Phone(private val app: MainActivity) {
         }.start()
     }
 
-    /** Only packages signed with the key of this very app are accepted. */
+    /** Only a newer version of this very app, signed with its own key, is accepted. */
     @Suppress("DEPRECATION")
     private fun genuine(f: File): Boolean {
         val m = app.packageManager
         val own = m.getPackageInfo(app.packageName, PackageManager.GET_SIGNATURES).signatures
-        val his = m.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNATURES)?.signatures
-        return !own.isNullOrEmpty() && !his.isNullOrEmpty() && own.toSet() == his.toSet()
+        val it = m.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNATURES) ?: return false
+        return it.packageName == app.packageName && !own.isNullOrEmpty() && !it.signatures.isNullOrEmpty() && own.toSet() == it.signatures.toSet()
     }
 
     @JavascriptInterface
     fun stopUpdate() { stopping = true }
 
-    /** Puts a downloaded version to work ("" for the installed app) and starts the studio again. */
+    /** Hands a downloaded version to Android's installer: it replaces the app for good and keeps the films. */
     @JavascriptInterface
-    fun useUpdate(version: String): Boolean = app.versions.use(version).also { if (it) app.restart() }
+    fun installUpdate(version: String): Boolean {
+        if (version !in app.updates.have()) return false
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(ApkProvider.uri("$version.apk"), ApkProvider.TYPE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try { app.startActivity(i); true } catch (e: Exception) { false }
+    }
 
     @JavascriptInterface
-    fun dropUpdate(version: String) = app.versions.drop(version)
-
-    @JavascriptInterface
-    fun alive() = app.versions.works()
+    fun dropUpdate(version: String) = app.updates.drop(version)
 
     /** Holds the screen: "lock" as it is, "land", "port", or "auto" to follow the phone. */
     @JavascriptInterface

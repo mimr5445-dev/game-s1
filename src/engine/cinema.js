@@ -86,9 +86,11 @@ export function sway(c, t, s) {
 const edge = (x) => Math.min(x.ramp ?? 0.25, x.dur / 2.5), half = (k) => k * k * k - k * k * k * k / 2;
 const span = (x, t) => { const u = t - x.t, e = edge(x); if (u <= 0) return 0; if (u >= x.dur) return x.dur - e; if (u < e) return e * half(u / e); if (u <= x.dur - e) return u - e / 2; return x.dur - e - e * half((x.dur - u) / e); };
 /** Where the performance is when the film is at t. Slow motion and freezes change this; cameras, cuts and titles keep film time. */
-export const story = (d, t) => { if (!d?.time?.length) return t; let s = t; for (const x of d.time) s += (x.rate - 1) * span(x, t); return Math.max(0, s); };
-/** The film time at which the performance reaches s. */
-export const film = (d, s) => { if (!d?.time?.length) return s; let a = 0, b = s + d.time.reduce((n, x) => n + Math.max(0, 1 - x.rate) * x.dur, 0) + 0.01; for (let i = 0; i < 44; i++) { const m = (a + b) / 2; if (story(d, m) < s) a = m; else b = m; } return +b.toFixed(4); };
+export const rawStory = (d, t) => { let s = t + (d?.from || 0); if (d?.time?.length) for (const x of d.time) s += (x.rate - 1) * span(x, t); return s; };
+/** `from`: where in the performance the scene begins, when its beginning was cut off. */
+export const story = (d, t) => (d?.from || d?.time?.length ? Math.max(0, rawStory(d, t)) : t);
+/** The film time at which the performance reaches s; below zero when that was before the scene begins. */
+export const film = (d, s) => { const f = d?.from || 0; if (!d?.time?.length) return f ? +(s - f).toFixed(4) : s; const s0 = rawStory(d, 0); if (s <= s0) return +(s - s0).toFixed(4); let a = 0, b = Math.max(0, s - f) + d.time.reduce((n, x) => n + Math.max(0, 1 - x.rate) * x.dur, 0) + 0.01; for (let i = 0; i < 44; i++) { const m = (a + b) / 2; if (rawStory(d, m) < s) a = m; else b = m; } return +b.toFixed(4); };
 /** Seconds the film gets longer because of a ramp. */
 export const stretch = (x) => (1 - x.rate) * (x.dur - edge(x));
 /** Moves the later cuts, camera work, titles and sounds of a scene by `by` seconds, so they stay with the performance. */

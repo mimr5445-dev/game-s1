@@ -56,8 +56,8 @@ export function codeDialog(app, { ed = null, text = '' } = {}) {
   }
   /** Puts the result where it was asked for and plays it. */
   async function show(p) {
-    let e = ed, at = 0; if (!ed || st.into === 'new' || app.view !== ed) e = await app.create(p); else { const q = ed.s.p; if (st.into === 'film') { Object.assign(q, { title: p.title, fps: p.fps, aspect: p.aspect, scenes: p.scenes, code: p.code }); ed.titleIn.value = q.title; } else if (st.into === 'add') { at = q.scenes.length; q.scenes.push(...p.scenes); } else { at = ed.s.i; q.scenes.splice(at, 1, ...p.scenes); } ed.s.i = at; ed.s.commit(); ed.opening = ed.open(at); }
-    await e.opening; if (app.view !== e) return; e.filmPlay = p.scenes.length > 1; if (touch) e.watch(true); e.vp.seek(0); e.vp.play();
+    let e = ed, at = 0; if (!ed || st.into === 'new' || app.view !== ed) e = await app.create(p); else { const q = ed.s.p; if (st.into === 'film') { Object.assign(q, { title: p.title, fps: p.fps, aspect: p.aspect, scenes: p.scenes, code: p.code }); ed.titleIn.value = q.title; } else if (st.into === 'add') { at = q.scenes.length; q.scenes.push(...p.scenes); } else { at = ed.s.i; q.scenes.splice(at, 1, ...p.scenes); } ed.s.i = at; ed.landing = 0; ed.s.commit(); ed.opening = ed.open(at, 0); }
+    await e.opening; if (app.view !== e) return; if (touch) e.watch(true); e.vp.seek(0); e.vp.play();
   }
   m = modal('فيلم من كود', [top, h('div.ced', { dir: 'ltr' }, nums, area), out, foot], { wide: true, onclose: () => { st.busy?.abort(); } }); m.el.classList.add('code'); load(); return m;
 }

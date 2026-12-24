@@ -4,7 +4,7 @@ name: Release
 on:
   push:
     branches: [main, 'arena/**']
-    paths: [package.json, android/base.json, android/release.mjs, .github/workflows/release.yml]
+    paths: [package.json, android/release.mjs, .github/workflows/release.yml]
   workflow_dispatch:
 permissions:
   contents: write

@@ -53,6 +53,8 @@ export class SceneRuntime {
   constructor(engine, doc) {
     this.e = engine; this.doc = doc; this.scene = new THREE.Scene(); this.actors = new Map(); this.props = new Map(); this.lights = new Map(); this.place = null; this.cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.06, 600); this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.025; this.scene.add(this.sun, this.sun.target); this.lamps = []; this.focus = V(0, 1, 0); this.phys = null; this.physKey = ''; this.errors = [];
   }
+  /** Turns to another scene of the same place: who is in both stays loaded, so a cut between them does not stop the film. */
+  turnTo(doc) { this.doc = doc; this.phys = null; this.physKey = ''; this.tr = null; }
   /** Brings the 3D objects in line with the document; call after every edit. */
   async sync(onProgress) {
     const d = this.doc, ticket = this.ticket = (this.ticket || 0) + 1; const jobs = []; const pk = d.place.id; if (this.place && this.placeKey === pk) this.relight();
@@ -85,7 +87,7 @@ export class SceneRuntime {
   center() { const c = V(); let n = 0; for (const a of this.doc.actors) for (const m of a.marks || []) { c.add(V().fromArray(m.p)); n++; } if (n) return c.divideScalar(n); const s = this.place?.def.spawn; return s ? V(s[0], s[2], s[1]) : c; }
   /** Time of the performance at film time t, and where the performance ends. */
   story(t) { return story(this.doc, t); }
-  get storyEnd() { return this.doc.time?.length ? +story(this.doc, this.doc.dur).toFixed(3) : this.doc.dur; }
+  get storyEnd() { return this.doc.time?.length || this.doc.from ? +story(this.doc, this.doc.dur).toFixed(3) : this.doc.dur; }
   /** Width of the picture on the negative, in metres. */
   get gate() { return (FORMATS[this.doc.grade?.fmt] || FORMATS.ff)[1] / 1000; }
   /** Body of a performer for a camera mounted on them; turns are smoothed like an operator would. */
@@ -101,7 +103,7 @@ export class SceneRuntime {
   }
   key() { const strip = this.doc.actors.map((a) => [a.id, a.asset, a.marks, a.clips, a.idle, a.phys, a.scale, a.mass, a.pose, a.look, a.reach]); const pr = this.doc.props.map((p) => [p.id, p.p, p.r, p.s, p.dyn, p.attach, p.keys]); const has = this.doc.actors.some((a) => a.phys?.length) || this.doc.props.some((p) => p.dyn); this.want = has ? JSON.stringify([strip, pr, this.doc.place, this.storyEnd]) : ''; if (!has) { this.phys = null; this.physKey = ''; } return this.want; }
   /** Simulates again if anything that matters changed. */
-  async ensurePhysics(onProgress) { if (!this.want || this.want === this.physKey) return false; if (this.baking) { await this.baking; return this.ensurePhysics(onProgress); } const k = this.want; this.phys = null; this.baking = bake(this, onProgress).then((p) => { this.phys = p; this.physKey = k; }).catch((e) => { console.error('physics', e); this.physKey = k; }).finally(() => { this.baking = null; }); await this.baking; return true; }
+  async ensurePhysics(onProgress) { if (!this.want || this.want === this.physKey) return false; if (this.baking) { await this.baking; return this.ensurePhysics(onProgress); } const k = this.want, had = this.baked?.find((x) => x[0] === k); if (had) { this.phys = had[1]; this.physKey = k; return true; } this.phys = null; this.baking = bake(this, onProgress).then((p) => { this.phys = p; this.physKey = k; this.baked = [[k, p], ...(this.baked || [])].slice(0, 3); }).catch((e) => { console.error('physics', e); this.physKey = k; }).finally(() => { this.baking = null; }); await this.baking; return true; }
   poseProp(p, t, raw) {
     const d = p.doc, g = p.group; const rec = !raw && this.phys?.props.get(d.id); if (rec && t >= rec.t0) { const f = propFrame(rec, t); if (f) { g.position.copy(f.p); g.quaternion.copy(f.q); g.scale.setScalar(d.s || 1); g.updateMatrixWorld(true); return; } }
     const at = d.attach; if (at && t >= (at.from ?? 0) && t <= (at.to ?? 1e9)) { const a = this.actors.get(at.id), S = at.hand || 'R', n = a?.rig.roles['hand' + S]; if (n) { const c = a.rig.canon['hand' + S]; const q = n.getWorldQuaternion(Q()).multiply(a.rig.rest.get(n).q.clone().invert()).multiply(c); const palm = a.world('hand' + S).lerp(a.world('middle1' + S) || a.world('hand' + S), 0.75); const off = V().fromArray(at.p || [0, 0.02, 0.05]).applyQuaternion(q); g.position.copy(palm).add(off); const e = at.r || [0, 0, 0]; g.quaternion.copy(q).multiply(Q().setFromEuler(new THREE.Euler(e[0], e[1], e[2]))); g.scale.setScalar(d.s || 1); g.updateMatrixWorld(true); return; } }
@@ -139,7 +141,7 @@ export class SceneRuntime {
   fitSun(cam, size) {
     const s = this.sun, big = this.place?.def.type === 'model' || this.place?.def.type === 'user'; const f = V(0, 0, -1).applyQuaternion(cam.quaternion), R = big ? 26 : 13; const c = cam.position.clone().add(f.setY(0).multiplyScalar(R * 0.75)); c.y = big ? cam.position.y * 0.3 : 1; const L = this.sunDir || V(0.4, 0.8, 0.3); const sh = s.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } const tx = 2 * R / size; const q = Q().setFromRotationMatrix(new THREE.Matrix4().lookAt(L, V(), V(0, 1, 0))); const l = c.clone().applyQuaternion(q.clone().invert()); l.x = Math.round(l.x / tx) * tx; l.y = Math.round(l.y / tx) * tx; c.copy(l.applyQuaternion(q)); s.target.position.copy(c); s.position.copy(c).addScaledVector(L, 90); s.target.updateMatrixWorld(); const k = sh.camera; if (k.right !== R) { k.left = k.bottom = -R; k.right = k.top = R; k.near = 1; k.far = 190; k.updateProjectionMatrix(); } sh.radius = 2.2;
   }
-  texts(t) { const o = [], s = this.story(t); for (const x of this.doc.titles || []) if (t >= x.t && t <= x.t + x.dur) o.push({ text: x.text, style: x.style, size: x.size, color: x.color, a: Math.round(Math.min(1, (t - x.t) / 0.5, (x.t + x.dur - t) / 0.5) * 20) / 20 }); if (this.doc.subs !== false) for (const a of this.doc.actors) for (const l of a.lines || []) if (l.text && s >= l.t && s <= l.t + l.dur) o.push({ text: l.text, style: 'sub', a: 1 }); return o; }
+  texts(t) { const o = [], s = this.story(t); for (const x of this.doc.titles || []) if (t >= x.t && t <= x.t + x.dur) o.push({ text: x.text, style: x.style, size: x.size, color: x.color, a: Math.round(Math.max(0, Math.min(1, x.fi === 0 ? 1 : (t - x.t) / 0.5, x.fo === 0 ? 1 : (x.t + x.dur - t) / 0.5)) * 20) / 20 }); if (this.doc.subs !== false) for (const a of this.doc.actors) for (const l of a.lines || []) if (l.text && s >= l.t && s <= l.t + l.dur) o.push({ text: l.text, style: 'sub', a: 1 }); return o; }
   /** Final picture of `cam` at the current time, w x h pixels, into `target` (null = canvas). */
   render(cam, w, h, q = this.e.quality, target = null, extra = {}) { const g = extra.clean ? null : this.unseen(cam); if (g) g.visible = false; try { this.draw(cam, w, h, q, target, extra); } finally { if (g) g.visible = true; } }
   draw(cam, w, h, q, target, extra) {

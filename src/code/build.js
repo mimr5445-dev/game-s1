@@ -6,6 +6,7 @@ import { MOVES, film as filmTime, story } from '../engine/cinema.js';
 import { FLOORS } from '../engine/audio.js';
 import { shotFor, clearView, furniture } from '../ui/direct.js';
 import { coverage, layMove } from '../ui/camera.js';
+import { relay } from '../engine/pieces.js';
 import { uid } from '../store.js';
 import { mine } from '../ui/library.js';
 
@@ -34,7 +35,7 @@ async function scene(engine, S, F, note, tick) {
   const O0 = PLACE[S.place]?.spawn, O = O0 ? [O0[0], O0[2], O0[1]] : [0, 0, 0]; S = structuredClone(S); settle(S, O); const list = await Promise.resolve(mine);
   for (const a of S.actors) for (const l of a.lines) if (l.voice) { const v = list.find((x) => x.kind === 'audio' && [x.id, x.title, x.name].includes(l.voice)); if (v) l.audio = v.id; else note(`تسجيل الصوت «${l.voice}» غير موجود في مكتبتك، فبقيت الجملة نصاً`); delete l.voice; }
   const { sun, env, exposure } = S.light0 || {}, o = clean({ sun, env, exposure }); if (sun) o.sun = { ...PLACE[S.place]?.sun, ...sun }; // a sun given in part keeps the rest of the place's own
-  const d = clean({ id: uid('s'), name: S.name, dur: S.dur, place: { id: S.place, ...(Object.keys(o).length ? { o } : {}), ...(S.placeSet || {}) }, actors: S.actors, props: S.props, lights: S.lights, titles: [], sounds: [], cams: [{ id: 'own', name: '', f: 35, fstop: 4, keys: [{ id: 'k0', t: 0, p: [O[0] + 0.6, O[1] + 1.55, O[2] + 4.2], to: [O[0], O[1] + 1.05, O[2]] }] }], cuts: [], grade: { look: 'cinema', ...S.grade }, bars: S.bars || '', fadeIn: S.fadeIn, fadeOut: S.fadeOut, subs: S.subs, steps: S.steps && FLOORS[S.steps.s] ? S.steps : undefined }); d.titles = S.titles; d.sounds = S.sounds;
+  const d = clean({ id: uid('s'), name: S.name, dur: S.dur, from: S.from, place: { id: S.place, ...(Object.keys(o).length ? { o } : {}), ...(S.placeSet || {}) }, actors: S.actors, props: S.props, lights: S.lights, titles: [], sounds: [], cams: [{ id: 'own', name: '', f: 35, fstop: 4, keys: [{ id: 'k0', t: 0, p: [O[0] + 0.6, O[1] + 1.55, O[2] + 4.2], to: [O[0], O[1] + 1.05, O[2]] }] }], cuts: [], grade: { look: 'cinema', ...S.grade }, bars: S.bars || '', fadeIn: S.fadeIn, fadeOut: S.fadeOut, subs: S.subs, steps: S.steps && FLOORS[S.steps.s] ? S.steps : undefined }); d.titles = S.titles; d.sounds = S.sounds;
   if (S.steps && !FLOORS[S.steps.s]) note(`أرضية الخطوات «${S.steps.s}» غير معروفة. المتاح: ${Object.keys(FLOORS).join('، ')}`);
   for (const l of [d.actors.flatMap((a) => a.marks), d.props]) for (const m of l) if (m.p[1] == null) (m.lift = true, m.p[1] = O[1]); // a height until the ground is known
   for (const p of d.props) p.keys?.forEach((k) => { if (k.p[1] == null) (k.lift = true, k.p[1] = O[1]); });
@@ -112,5 +113,5 @@ export async function buildFilm(engine, F, { onProgress, signal, notes = [] } = 
   const scenes = []; for (const [i, S] of F.scenes.entries()) { if (signal?.aborted) throw new DOMException('', 'AbortError'); const note = (msg, kind = 'warn') => { if (notes.length < 300) notes.push({ msg, line: 0, kind }); }; if (S.actors.length > 10) note(`«${S.name}» فيه ${S.actors.length} ممثلين؛ قد يبطؤ التشغيل على الهاتف`); scenes.push(await scene(engine, S, F, note, (f) => onProgress?.({ i, n: F.scenes.length, name: S.name, f: (i + f) / F.scenes.length }))); }
   const starts = [0]; for (const s of scenes) starts.push(starts[starts.length - 1] + s.dur);
   for (const m of F.music) { const a = Math.max(1, Math.round(m.from)) - 1, b = Math.min(scenes.length, Math.round(m.to)) - 1; for (let i = a; i <= b; i++) scenes[i].sounds.push(clean({ id: uid('z'), t: 0, audio: m.audio, vol: m.vol, dur: scenes[i].dur, off: n3((starts[i] - starts[a]) % m.len) || undefined, loop: true, fi: i === a ? m.fi : 0, fo: i === b ? m.fo : 0 })); }
-  return { id: uid('f'), title: F.title, created: Date.now(), updated: Date.now(), fps: F.fps, aspect: F.aspect, scenes };
+  return { id: uid('f'), title: F.title, created: Date.now(), updated: Date.now(), fps: F.fps, aspect: F.aspect, scenes: relay(scenes) };
 }

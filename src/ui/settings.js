@@ -1,6 +1,6 @@
 // Settings: versions of the studio with what each one brought, their size, and downloading them.
 import { h, put, btn, ib, icon, ask, F } from './dom.js';
-import { up, app, RELEASES, auto, versions, next, check, get, stop, use, drop } from '../update.js';
+import { up, app, RELEASES, auto, versions, next, check, get, stop, install, drop } from '../update.js';
 import { HERE, canTurn, turn, turned } from '../device.js';
 
 const mb = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' م.ب' : Math.max(1, Math.round(n / 1e3)) + ' ك.ب';
@@ -17,7 +17,7 @@ function tube() {
 export class Settings {
   constructor(a) { this.a = a; this.list = h('div.versions'); this.top = h('div.vtop'); up.on = (w) => { if (w === 'tube') this.t?.set(); else this.draw(w); };
     a.show(this.el = h('div.home.settings', h('header.hometop', ib('arrow-right', 'رجوع', () => a.home()), h('b.brand', 'الإعدادات')),
-      h('main', canTurn && h('section', h('h2', 'اتجاه الشاشة'), h('p.hint', 'الثابت لا يدور مهما حرّكت الهاتف.'), h('div.acts', this.way = h('div'))), h('section', h('h2', 'التحديثات'), this.top), h('section', this.list),
+      h('main', canTurn && h('section', h('h2', 'اتجاه الشاشة'), h('p.hint', 'الثابت لا يدور مهما حرّكت الهاتف.'), h('div.acts', this.way = h('div'))), h('section', h('h2', 'التحديثات'), app && h('p.hint', 'كل تحديث يُثبَّت في التطبيق نفسه، فلا يمسه مسح الملفات المؤقتة.'), this.top), h('section', this.list),
         h('section.about', h('h2', 'عن التطبيق'), h('p', `الأفلام والملفات المستوردة محفوظة ${HERE} فقط، ولا يمسها تغيير الإصدار.`), h('p', h('a', { href: `${import.meta.env.BASE_URL}assets/CREDITS.txt`, target: '_blank' }, 'مصادر الشخصيات والأماكن ورخصها')), h('p', h('a', { href: 'classic.html' }, 'الاستوديو القديم')))))); this.drawWay(); this.draw(); if (app && !up.checked) check(); }
   drawWay() { if (this.way) put(this.way, F.seg(turned(), [['lock', 'ثابت'], ['port', 'عمودي'], ['land', 'أفقي'], ['auto', 'يدور مع الهاتف']], (m) => { turn(m); this.drawWay(); }, 'اتجاه الشاشة')); }
   dispose() { up.on = null; }
@@ -26,20 +26,18 @@ export class Settings {
       app ? h('div.vacts', btn('ابحث عن تحديثات', 'refresh-cw', check, { cls: 'btn', off: up.checking }), F.check('البحث تلقائياً عند فتح التطبيق', auto.on, (v) => { auto.on = v; })) : h('a.btn.primary', { href: RELEASES, target: '_blank' }, icon('download'), 'تطبيق أندرويد')]; }
   draw(what) {
     // when a download ends, let the tube be seen reaching the end before the buttons change
-    if (what === 'done') { this.t?.set(); const j = up.job; setTimeout(() => { if (up.job === j && up.on) this.draw(); }, 450); return; }
+    if (what === 'done') { this.t?.set(); const j = up.job; setTimeout(() => { if (up.job !== j || !up.on) return; this.draw(); this.go(j); }, 450); return; }
     this.t = null; put(this.top, this.head()); put(this.list, versions().map((x) => this.card(x)));
   }
   card(x) {
     const j = up.job?.version === x.version ? up.job : null, first = x.version === next()?.version; let act = null;
     if (j && j.state !== 'error') { this.t = tube(); this.t.set(); act = [this.t.el, j.state === 'ready' ? btn('ثبّت الآن', 'check', () => this.go(x), { cls: 'btn.primary' }) : btn('إيقاف', 'x', stop, { cls: 'btn' })]; }
-    else if (x.do === 'get') act = btn(j ? 'أعد المحاولة' : `تحميل · ${mb(x.size)}`, 'download', () => get(x), { cls: first ? 'btn.primary' : 'btn' });
+    else if (x.do === 'get') act = btn(j ? 'أعد المحاولة' : `حدّث الآن · ${mb(x.load)}`, 'download', () => get(x), { cls: first ? 'btn.primary' : 'btn' });
     else if (x.do === 'use') act = [btn(`ثبّت ${x.version}`, 'check', () => this.go(x), { cls: first ? 'btn.primary' : 'btn' }), ib('trash-2', 'احذف الملف المحمّل', () => drop(x.version))];
-    else if (x.do === 'base') act = btn('ارجع إلى الإصدار الأساسي', 'undo-2', async () => { if (await ask('الرجوع إلى ' + x.version, 'سيُعاد فتح التطبيق بالإصدار الأساسي. أفلامك والتحديثات المحمّلة تبقى.', 'ارجع')) use(''); }, { cls: 'btn' });
-    else if (x.do === 'full') act = h('a.btn', { href: x.url }, icon('download'), `التطبيق كاملاً · ${mb(x.size)}`);
     return h('article.ver', { class: first ? 'new' : '' }, h('header', h('h3', 'الإصدار ' + x.version), x.do === 'now' && h('span.tag', 'المستخدم الآن'), first && h('span.tag.new', 'جديد')),
-      h('small', [day(x.date), x.size && `${mb(x.size)}${x.kind === 'full' ? '، التطبيق كاملاً' : ''}`, x.do === 'past' && 'مدمج في التطبيق'].filter(Boolean).join(' · ')),
-      act && h('div.vdo', act), j?.error && h('p.verr', { role: 'alert' }, j.error),
+      h('small', [day(x.date), x.do === 'past' && 'موجود في تطبيقك'].filter(Boolean).join(' · ')),
+      act && h('div.vdo', act), (x.do === 'use' || j?.state === 'ready') && h('p.hint', 'سيسألك أندرويد عن التثبيت، وقد يطلب السماح لهذا التطبيق بتثبيت التحديثات أول مرة. اضغط «تحديث» ثم افتح التطبيق من جديد. أفلامك تبقى.'), j?.error && h('p.verr', { role: 'alert' }, j.error),
       PARTS.map(([k, n]) => x[k]?.length ? [h('h4', n), h('ul', x[k].map((t) => h('li', t)))] : null));
   }
-  go(x) { if (!use(x.version)) { up.job = { version: x.version, state: 'error', error: 'تعذر فتح الملف المحمّل. احذفه وحمّله من جديد.' }; this.draw(); } }
+  go(x) { if (!install(x.version)) { up.job = { version: x.version, state: 'error', error: 'تعذر فتح مثبّت أندرويد. احذف الملف المحمّل وحمّله من جديد.' }; this.draw(); } }
 }
