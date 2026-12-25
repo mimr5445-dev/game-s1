@@ -49,6 +49,25 @@ function autoScale(s) { const z = new THREE.Box3().setFromObject(s).getSize(V())
 
 function cyclorama(pl, def) {
   const m = new THREE.MeshStandardMaterial({ color: def.floor || '#8d9294', roughness: 0.85, envMapIntensity: 0.8 }); const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(9, 0)]; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI / 2; pts.push(new THREE.Vector2(9 + Math.sin(a) * 3, 3 - Math.cos(a) * 3)); } pts.push(new THREE.Vector2(12, 9)); const g = new THREE.LatheGeometry(pts, 96); m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.userData.soft = true; pl.group.add(o); pl.limit = 11; pl.bgColor = new THREE.Color(def.floor || '#8d9294').multiplyScalar(0.6);
+  // a one-metre floor grid with a centre mark, so blocking and marks can be judged at a glance
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const x2 = cv.getContext('2d'), px = 1024 / 18;
+  x2.strokeStyle = 'rgba(255,255,255,0.14)'; x2.lineWidth = 1.5;
+  for (let i = -9; i <= 9; i++) { const p = 512 + i * px; x2.beginPath(); x2.moveTo(p, 0); x2.lineTo(p, 1024); x2.moveTo(0, p); x2.lineTo(1024, p); x2.stroke(); }
+  x2.strokeStyle = 'rgba(255,210,130,0.75)'; x2.lineWidth = 3; x2.beginPath(); x2.moveTo(512, 0); x2.lineTo(512, 1024); x2.moveTo(0, 512); x2.lineTo(1024, 512); x2.stroke();
+  x2.beginPath(); x2.arc(512, 512, px * 0.55, 0, 7); x2.stroke();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const gm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 });
+  const gd = new THREE.Mesh(new THREE.CircleGeometry(9, 72).rotateX(-Math.PI / 2), gm); gd.position.y = 0.002; gd.renderOrder = 2; gd.userData.soft = true; pl.group.add(gd); pl.disposables.push(tex, gm, gd.geometry);
+  // two softboxes dressed on stands, angled at the acting area
+  const dark = new THREE.MeshStandardMaterial({ color: '#26282a', roughness: 0.6, metalness: 0.4 });
+  for (const sx of [-1, 1]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 2.05, 10), dark); pole.position.set(sx * 3.4, 1.02, -1.8); pole.userData.soft = true; pl.group.add(pole);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.05, 20), dark); base.position.set(sx * 3.4, 0.025, -1.8); base.userData.soft = true; pl.group.add(base);
+    const head = new THREE.Group(); head.position.set(sx * 3.4, 2.05, -1.8);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.05, 0.1), dark); housing.userData.soft = true; head.add(housing);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.92), new THREE.MeshBasicMaterial({ color: '#fff4e0', toneMapped: false })); face.position.z = 0.056; face.userData.soft = true; head.add(face);
+    head.lookAt(0, 1.1, 0); pl.group.add(head);
+  }
 }
 function room(pl, def) {
   const { w, d, h, floor, wall, window: win } = def.room, G = pl.group, T = 0.18; pl.bgColor = new THREE.Color('#0b0d0e');

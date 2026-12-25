@@ -6,6 +6,7 @@ import { HERE, canTurn, turn, turned } from '../device.js';
 const mb = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' م.ب' : Math.max(1, Math.round(n / 1e3)) + ' ك.ب';
 const day = (d) => d ? new Date(d + 'T00:00').toLocaleDateString('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const PARTS = [['added', 'إضافات'], ['improved', 'تحسينات'], ['fixed', 'إصلاحات']];
+export const KEYS = [['مسافة', 'تشغيل وإيقاف الفيلم'], ['→ ←', 'إطار للأمام والخلف (مع Shift ×10)'], ['Home / End', 'بداية الفيلم ونهايته'], ['S أو Ctrl+B', 'تقسيم اللقطة عند المؤشر'], ['Q / W', 'قصّ بداية اللقطة ونهايتها'], ['Ctrl+D', 'نسخ اللقطة الحالية'], ['Ctrl+Z / Ctrl+Shift+Z', 'تراجع وإعادة'], ['V', 'تبديل المنظر الحر وعدسة الكاميرا'], ['G / R', 'مقبض التحريك ومقبض التدوير'], ['K', 'مفتاح كاميرا عند المؤشر'], ['F', 'ملء الشاشة'], ['Del', 'حذف المحدد'], ['Esc', 'إلغاء أو إغلاق'], ['?', 'هذه القائمة داخل المحرر']];
 
 /** The green tube: fills as the bytes arrive. */
 function tube() {
@@ -18,7 +19,8 @@ export class Settings {
   constructor(a) { this.a = a; this.list = h('div.versions'); this.top = h('div.vtop'); up.on = (w) => { if (w === 'tube') this.t?.set(); else this.draw(w); };
     a.show(this.el = h('div.home.settings', h('header.hometop', ib('arrow-right', 'رجوع', () => a.home()), h('b.brand', 'الإعدادات')),
       h('main', canTurn && h('section', h('h2', 'اتجاه الشاشة'), h('p.hint', 'الثابت لا يدور مهما حرّكت الهاتف.'), h('div.acts', this.way = h('div'))), h('section', h('h2', 'التحديثات'), app && h('p.hint', 'كل تحديث يُثبَّت في التطبيق نفسه، فلا يمسه مسح الملفات المؤقتة.'), this.top), h('section', this.list),
-        h('section.about', h('h2', 'عن التطبيق'), h('p', `الأفلام والملفات المستوردة محفوظة ${HERE} فقط، ولا يمسها تغيير الإصدار.`), h('p', h('a', { href: `${import.meta.env.BASE_URL}assets/CREDITS.txt`, target: '_blank' }, 'مصادر الشخصيات والأماكن ورخصها')), h('p', h('a', { href: 'classic.html' }, 'الاستوديو القديم')))))); this.drawWay(); this.draw(); if (app && !up.checked) check(); }
+        h('section', h('h2', 'اختصارات لوحة المفاتيح'), h('div.keyslist', KEYS.map(([k, d]) => h('div.krow', h('kbd', k), h('span', d))))),
+        h('section.about', h('h2', 'عن التطبيق'), h('p', `الأفلام والملفات المستوردة محفوظة ${HERE} فقط، ولا يمسها تغيير الإصدار.`), h('p', h('a', { href: `${import.meta.env.BASE_URL}assets/CREDITS.txt`, target: '_blank' }, 'مصادر الشخصيات والأماكن ورخصها')))))); this.drawWay(); this.draw(); if (app && !up.checked) check(); }
   drawWay() { if (this.way) put(this.way, F.seg(turned(), [['lock', 'ثابت'], ['port', 'عمودي'], ['land', 'أفقي'], ['auto', 'يدور مع الهاتف']], (m) => { turn(m); this.drawWay(); }, 'اتجاه الشاشة')); }
   dispose() { up.on = null; }
   head() { const n = next();

@@ -9,7 +9,7 @@ import { offsets, LEAST } from '../engine/pieces.js';
 import { camState, setTime } from './camera.js';
 import { touch } from '../device.js';
 
-const small = matchMedia('(max-width: 860px), (max-height: 520px)'), WARP = ['seg', 'mark', 'clip', 'line', 'face', 'look', 'reach', 'pose', 'phys', 'attach', 'dyn', 'pkey'];
+const small = matchMedia('(max-width: 860px), (max-height: 520px)'), WARP = ['seg', 'mark', 'clip', 'line', 'face', 'look', 'reach', 'pose', 'phys', 'grab', 'attach', 'dyn', 'pkey'];
 export class Timeline {
   constructor(ed) {
     this.ed = ed; this.fixed = touch; this.z = +localStorage.getItem('tl:z') || 0; this.el = h('div.tl', { dir: 'ltr', class: this.fixed ? 'fixed' : '' }); this.rows = h('div.tl-rows'); this.ruler = h('canvas.tl-ruler'); this.head = h('div.tl-head'); this.tag = h('div.tl-tag', { hidden: true, dir: 'rtl' }); this.drop = h('div.tl-drop', { hidden: true });
@@ -96,6 +96,7 @@ export class Timeline {
       row('النظر واليد', 'eye', it([...(a.look || []).map((l) => ({ k: 'look', o: l, a: a.id, t: l.t, dur: l.dur, label: 'ينظر: ' + ed.refName(l.to), cls: 'look', l: 1, r: 1 })), ...(a.reach || []).map((l) => ({ k: 'reach', o: l, a: a.id, t: l.t, dur: l.dur, label: 'يلمس: ' + ed.refName(l.to), cls: 'look low', l: 1, r: 1 }))]), { cls: 'sub', pick, add: () => ed.addLook(a), addTip: 'إضافة نظرة' });
       row('وضعيات العظام', 'bone', it((a.pose || []).map((p) => ({ k: 'pose', o: p, a: a.id, t: p.t, label: 'وضعية', cls: 'pt pose' }))), { cls: 'sub', pick, add: () => ed.boneMode(a), addTip: 'تعديل العظام يدوياً' });
       row('فيزياء', 'zap', it((a.phys || []).map((p) => ({ k: 'phys', o: p, a: a.id, t: p.t, dur: p.dur, label: 'سقوط حر الجسم', cls: 'phys', l: 1, r: 1 }))), { cls: 'sub', pick, add: () => ed.addPhys(a), addTip: 'إصابة وسقوط فيزيائي' });
+      row('إمساك', 'grab', it((a.grabs || []).map((g) => ({ k: 'grab', o: g, a: a.id, t: g.t, dur: g.dur, label: 'يمسك ' + (scene.actors.find((x) => x.id === g.by)?.name || '…'), cls: 'look low', l: 1, r: 1 }))), { cls: 'sub', pick, add: () => ed.addGrab(a), addTip: 'إمساك بممثل آخر' });
     }
     for (const p of scene.props.filter((p) => p.dyn || p.attach || p.keys?.length)) row(p.name, 'box', it([...(p.attach ? [{ k: 'attach', o: { id: 'at' + p.id }, t: p.attach.from || 0, dur: Math.min(p.attach.to ?? 1e9, p.dyn?.t ?? 1e9, story(scene, scene.dur)) - (p.attach.from || 0), label: 'في اليد', cls: 'look', fixed: true, on: () => ed.select({ k: 'prop', id: p.id }) }] : []), ...(p.dyn ? [{ k: 'dyn', o: p.dyn, t: p.dyn.t, label: 'يبدأ السقوط', cls: 'pt phys', own: p }] : []), ...(p.keys || []).map((k) => ({ k: 'pkey', o: k, a: p.id, t: k.t, label: 'مفتاح', cls: 'pt cam' }))]), { cls: 'sub', pick: () => ed.select({ k: 'prop', id: p.id }) });
   }
@@ -116,7 +117,7 @@ export class Timeline {
   say(t, x) { this.tag.hidden = false; this.tag.textContent = t; const r = this.el.getBoundingClientRect(); this.tag.style.left = Math.max(50, Math.min(r.width - 50, x - r.left)) + 'px'; }
   /** Moments worth stopping at: ends of shots and items, and the playhead. */
   near(T, pts, reach = 8) { let b = this.snap(T), d = reach / this.z; for (const p of pts) if (Math.abs(p - T) < d) { d = Math.abs(p - T); b = p; } return b; }
-  points(me) { const o = [0, this.total, this.ed.ft]; this.ed.s.p.scenes.forEach((s, i) => { const A = this.off[i], add = (l, w = (t) => t) => l?.forEach((x) => { if (x !== me && !x.of) { o.push(A + w(x.t)); if (x.dur) o.push(A + w(x.t + x.dur)); } }); add(s.cuts); add(s.titles); add(s.sounds); if (i === this.ed.s.i) { add(s.time); const W = (t) => film(s, t); for (const a of s.actors) for (const k of ['marks', 'clips', 'lines', 'face', 'phys']) add(a[k], W); } }); return o; }
+  points(me) { const o = [0, this.total, this.ed.ft]; this.ed.s.p.scenes.forEach((s, i) => { const A = this.off[i], add = (l, w = (t) => t) => l?.forEach((x) => { if (x !== me && !x.of) { o.push(A + w(x.t)); if (x.dur) o.push(A + w(x.t + x.dur)); } }); add(s.cuts); add(s.titles); add(s.sounds); if (i === this.ed.s.i) { add(s.time); const W = (t) => film(s, t); for (const a of s.actors) for (const k of ['marks', 'clips', 'lines', 'face', 'phys', 'grabs']) add(a[k], W); } }); return o; }
 
   // the edge of a shot
   edgeStart(x, n, e, side) { const S = this.shots; this.ed.vp.pause(); this.drag = { x, n, e, side, roll: this.ed.cuts.edge === 'roll' && !(side === 'r' && x.last) && !(side === 'l' && x.first), pts: this.points(side === 'l' ? x.c : S[n + 1]?.c).filter((t) => Math.abs(t - (side === 'l' ? x.A : x.B)) > 1e-3), at: this.ed.ft, after: [...this.rows.querySelectorAll('.tl-item, .tl-scene, .tl-joint, .tl-more')].filter((q) => parseFloat(q.style.left) >= this.X(x.B) - 3 && q !== e), t: side === 'l' ? x.a : x.b }; }

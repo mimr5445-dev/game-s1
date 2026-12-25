@@ -50,9 +50,19 @@ function cinema() {
     cam('k6', 'رحيل الدرون', 35, 5.6, [[15.6, [X + 3, Y + 1.5, Z + 3], [X + 0.55, Y + 1.1, Z + 0.15]]], { focusOn: a, moves: [mv('droneout', 15.6, 4.8)] }),
   ], cuts: [cut(0, 'k1'), { ...cut(2.8, 'k2') }, { ...cut(6, 'k3'), ...to('dissolve', 0.6) }, cut(9.2, 'k4'), { ...cut(12.8, 'k5'), ...to('whip', 0.4) }, { ...cut(15.6, 'k6'), ...to('dissolve', 0.8) }], titles: [{ id: uid('t'), t: 0.8, dur: 2, text: 'لغة الكاميرا', style: 'title', size: 0.9 }] })]);
 }
+/** A policeman chases a runner down the city street; three moving cameras tell it. */
+function chase() {
+  const X = -20, Y = 0.18, Z = 9.2; const at = (x, z) => [X + x, Y, Z + z]; const a = 'runner', b = 'cop';
+  const sA = at(5.5, 2.6), mA = at(0.6, 0.2), eA = at(-4.8, -1.3), sB = at(8.2, 3.8), mB = at(2.4, 1.1), eB = at(-3.4, -0.5);
+  return film('المطاردة', [scene('الشارع نهاراً', 'bistro-day', { dur: 7.4, fadeIn: 0.5, fadeOut: 1, bars: '2.39', grade: { look: 'cinema' }, actors: [
+    actor(a, 'Male_Adult_15', 'الهارب', [mk(0, sA, undefined, { gait: 'run' }), mk(2.0, mA, yawTo(mA, eA), { gait: 'run' }), mk(4.1, eA, yawTo(mA, eA))]),
+    actor(b, 'Police_Male_02', 'الشرطي', [mk(0, sB, undefined, { gait: 'run' }), mk(2.6, mB, yawTo(mB, eB), { gait: 'run' }), mk(5.0, eB, yawTo(mB, eB))], { look: [look(0, 7, a)], face: [face(0, 7, 'angry', 0.45)] }),
+  ], cams: [cam('c1', 'تتبّع الهارب', 24, 4, [[0, [X + 7.9, Y + 1.9, Z + 6.3], [X + 5.2, Y + 1.2, Z + 2.4]]], { follow: a, shake: 1.2 }), cam('c2', 'أمامه تتراجع', 40, 2.2, [[2.6, [X + 2.2, Y + 1.5, Z + 1.7], [X + 0.6, Y + 1.3, Z + 0.2]]], { mount: { k: 'lead', id: a, d: 0.9, dir: 1 }, rig: 'steadi', shake: 0.6, focusOn: a }), cam('c3', 'الملاحق', 24, 4, [[4.6, [X + 3.4, Y + 1.35, Z + 3.6], [X + 1.4, Y + 1.2, Z + 0.7]]], { follow: b, shake: 1 })], cuts: [cut(0, 'c1'), cut(2.6, 'c2'), cut(4.6, 'c3')], titles: [{ id: uid('t'), t: 0.6, dur: 2.6, text: 'المطاردة', style: 'title', size: 0.9 }] })]);
+}
 export const TEMPLATES = [
   { id: 'tpl-cinema', name: 'درس في الكاميرا', about: 'ست حركات سينمائية جاهزة للفحص والتعديل', make: cinema },
   { id: 'tpl-street', name: 'لقاء في المدينة', about: 'حوار بين شخصين وقت الغروب', make: street },
   { id: 'tpl-office', name: 'الشاهد', about: 'تحقيق متوتر في مكتب', make: office },
   { id: 'tpl-fight', name: 'المستودع', about: 'قتال ينتهي بسقوط فيزيائي', make: fight },
+  { id: 'tpl-chase', name: 'المطاردة', about: 'شرطي يلاحق هارباً في شارع المدينة', make: chase },
 ];

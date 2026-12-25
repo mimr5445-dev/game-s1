@@ -90,5 +90,3 @@ npm run preview    # يعرض نسخة الإنتاج
 - `src/store.js`: الحفظ والتراجع.
 
 لإضافة شخصية دائمة إلى المكتبة: ضع ملف GLB في `public/assets/characters` وأضف سطراً إلى `CHARACTERS` في `catalog.js`، وصورة مربعة في `public/assets/thumbs`.
-
-الاستوديو القديم باقٍ في `/classic.html`.

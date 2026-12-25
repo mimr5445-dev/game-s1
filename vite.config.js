@@ -16,5 +16,5 @@ writeFileSync('public/media.json', JSON.stringify(media));
 export default defineConfig({
   server: { host: '0.0.0.0', allowedHosts: true },
   preview: { host: '0.0.0.0', allowedHosts: true },
-  build: { target: ['chrome107', 'safari16.4', 'firefox115'], chunkSizeWarningLimit: 3000, rollupOptions: { input: { main: 'index.html', classic: 'classic.html' } } },
+  build: { target: ['chrome107', 'safari16.4', 'firefox115'], chunkSizeWarningLimit: 3000 },
 });
