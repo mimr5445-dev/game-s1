@@ -43,7 +43,7 @@ async function scene(engine, S, F, note, tick) {
   const rt = new SceneRuntime(engine, d);
   try {
     tick(0.05); await rt.sync((e) => { if (e?.total) tick(0.05 + 0.4 * Math.min(1, e.loaded / e.total)); }); await rt.settle(); tick(0.5); for (const e of rt.errors) note('لم يُحمَّل: ' + e);
-    for (const l of [d.actors.flatMap((a) => a.marks), d.props, d.props.flatMap((p) => p.keys || [])]) for (const m of l) if (m.lift) { delete m.lift; m.p[1] = null; } ground(rt, d, O); await rt.sync();
+    for (const l of [d.actors.flatMap((a) => a.marks), d.props, d.props.flatMap((p) => p.keys || [])]) for (const m of l) if (m.lift) { delete m.lift; m.p[1] = null; } ground(rt, d, O); seats(rt, d, note); await rt.sync();
     if (!own && crossing(rt, d, O, note)) await rt.sync();
     // sounds, titles and shakes follow the performance through slow motion
     for (const x of d.titles) x.t = T(x.t); for (const x of d.sounds) { const e = x.dur && x.loop && !own ? T(x.t + x.dur) : null; x.t = T(x.t); if (e) x.dur = n3(e - x.t); if (x.dur == null) x.dur = n3(Math.max(0.1, d.dur - x.t)); }
@@ -71,6 +71,19 @@ async function scene(engine, S, F, note, tick) {
     d.cams = d.cams.filter((c) => c.id !== 'own' && d.cuts.some((x) => x.cam === c.id)).concat(S.cams.filter((c) => !c.shot && !cuts.some((x) => x.cam === c.id)).map((c) => ({ ...c, moves: undefined }))); const first = (c) => { const i = d.cuts.findIndex((x) => x.cam === c.id); return i < 0 ? 1e9 : i; }; d.cams.sort((p, q) => first(p) - first(q)); for (const [k, c] of d.cams.entries()) { c.name ||= `لقطة ${k + 1}`; delete c.shot; delete c.noFollow; delete c.doFollow; delete c.blank; clean(c); if (!c.moves?.length) delete c.moves; }
     for (const a of d.actors) if (d.steps === undefined) delete a.quiet; tick(1); return JSON.parse(JSON.stringify(d));
   } finally { rt.dispose(); }
+}
+
+/** Nobody sits in the air: without a real seat surface under the hips, the chair sit becomes a ground sit (and the rise to go with it). */
+function seats(rt, d, note) {
+  const surf = (x, z) => { let h = rt.place ? rt.place.ground(x, z, 0) : 0; for (const b of rt.place?.boxes || []) { const top = b.p[1] + b.h[1]; if (top < 0.18 || top > 1.15) continue; if (x >= b.p[0] - b.h[0] - 0.3 && x <= b.p[0] + b.h[0] + 0.3 && z >= b.p[2] - b.h[2] - 0.3 && z <= b.p[2] + b.h[2] + 0.3) h = Math.max(h, top); } return h; };
+  for (const a of d.actors) { const ea = rt.actors.get(a.id); if (!ea) continue;
+    for (const c of a.clips) { if (c.clip !== 'sit_down_chair') continue; const at = ea.walk.at(c.t), h = surf(at.p.x, at.p.z); if (h >= 0.18 && h <= 1.15) continue;
+      const stand = a.clips.find((x) => x.clip === 'stand_up_chair' && x.t >= c.t), to = stand ? stand.t : 1e9;
+      c.clip = 'sit-ground-idle'; c.fi = 0.4; delete c.mask; delete c.spd; delete c.off; // keep the duration: the long ground sit follows it seamlessly
+      for (const x of a.clips) if (x.t > c.t && x.t < to && ['sit_chair_idle', 'sit_thoughtful', 'sitting-idle', 'sitting-talking', 'sitting-writing'].includes(x.clip)) x.clip = 'sit-ground-idle';
+      if (stand) { stand.clip = 'sitting-exit'; stand.dur = Math.min(stand.dur || 1.3, 1.3); }
+      if (!a._sat) note(`لا مقعد تحت «${a.name}» عند ${n3(c.t)} ث، فجلس على الأرض بدلاً من الهواء`, 'info'); a._sat = true; }
+    delete a._sat; }
 }
 
 /** Leads walks round furniture, and warns where that is impossible or somebody leaves the room: the script was written without seeing the place. */

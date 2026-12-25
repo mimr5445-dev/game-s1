@@ -50,8 +50,8 @@
   class Actor {
     constructor(s, name, model, o = {}) {
       const m = find('char', model ?? name) || D.char[s.d.actors.length % 6]; this.s = s; this.model = m; const k = m.sex === 'f' ? 1 : 0; this.k = k; this.scale = o.scale || 1; this.auto = []; this.sat = [];
-      const d = this.d = { id: id('a'), name: String(name ?? m.names[0] ?? m.id), asset: m.id, idle: 'idle_breathe', marks: [], clips: [], lines: [], face: [], look: [], reach: [], phys: [], pose: [] }; if (o.idle) d.idle = find('clip', o.idle)?.id || d.idle;
-      if (o.scale && o.scale !== 1) d.scale = o.scale; if (o.mass) d.mass = o.mass; if (o.grip) d.grip = o.grip; if (o.fly) d.fly = true; if (o.feet === false) d.feet = false; if (o.blink === false) d.noBlink = true; if (o.morph) d.morph = o.morph; if (o.footsteps === false) d.quiet = true;
+      const d = this.d = { id: id('a'), name: String(name ?? m.names[0] ?? m.id), asset: m.id, idle: 'idle_breathe', marks: [], clips: [], lines: [], face: [], look: [], reach: [], phys: [], pose: [], grabs: [], strikes: [] }; if (o.idle) d.idle = find('clip', o.idle)?.id || d.idle;
+      if (o.scale && o.scale !== 1) d.scale = o.scale; if (o.mass) d.mass = o.mass; if (o.hardness !== undefined) d.hardness = clamp(o.hardness, 0, 1); if (o.grip) d.grip = o.grip; if (o.fly) d.fly = true; if (o.feet === false) d.feet = false; if (o.blink === false) d.noBlink = true; if (o.morph) d.morph = o.morph; if (o.footsteps === false) d.quiet = true;
       const seat = o.seated && this._seat(o.seated, o.face); const p = seat ? seat.p : at(o.at || [0, 0]), f = seat ? seat.yaw : o.face !== undefined ? facing(o.face, p, 0) : undefined; d.marks.push({ id: id('m'), t: 0, p, ...(f !== undefined ? { yaw: f } : o.at === undefined || o.face === undefined ? { yaw: 0, soft: 1 } : {}) });
       if (seat) { const q = D.clip.find((c) => c.id === 'sit_down_chair'); d.clips.push({ id: id('k'), clip: q.id, t: 0, dur: 0.05, off: q.dur[k], fi: 0, fo: 0 }); this._sitting(0.05, o.clip, 0); }
     }
@@ -108,8 +108,24 @@
     strike(t, who, o = {}) {
       t = T(t, 'strike'); if (typeof o === 'string') o = { clip: o }; if (!isActor(who)) return fail('strike: مرّر الممثل الذي يتلقى الضربة'); const c = find('clip', o.clip || 'punch-cross') || find('clip', 'punch-cross'), want = c.reach * this.scale + 0.12, far = dist(this.where(1e9), who.where(t)); let e = t; if (far > want + 0.22) e = this.walk(t, who, { gait: o.gait || (far > 2.5 ? 'run' : 'walk_fast'), stop: want, face: who }); else e = this.turn(t, who, 0.25);
       const spd = o.speed || 1, hit = r3(e + c.at / spd); this.play(e, c.id, { speed: spd, fadeIn: 0.1 }); const legs = /kick/.test(c.id), high = o.part ? o.part === 'head' : /head|hook|cross|jab/.test(c.id); if (o.miss) { who.play(Math.max(0, hit - 0.35), o.react || 'dodge-back'); if (o.sound !== false) this.s.sound(Math.max(0, hit - 0.1), 'whoosh-1', { vol: 0.6 }); return hit; }
-      if (o.ko) who.hit(hit, { from: this, force: o.force ?? 230, part: o.part || (high ? 'head' : 'upperChest'), tone: 0.22 }); else who.play(Math.max(0, hit - 0.06), o.react || (o.force > 150 ? 'hit-knockback' : high ? 'hit-head' : 'hit-chest'), { fadeIn: 0.06 }); who.feel(hit, 'pain', o.ko ? 6 : 1.2); if (o.sound !== false) { this.s.sound(Math.max(0, hit - 0.16), 'whoosh-1', { vol: 0.35 }); this.s.sound(hit, o.sound || (legs ? 'kick' : ['punch-1', 'punch-2', 'punch-3'][n % 3]), { vol: 0.9 }); if (o.ko) this.s.sound(hit + 0.75, 'body-fall', { vol: 0.8 }); } if (o.shake !== 0) this.s.shake(hit, o.shake ?? (o.ko ? 1.1 : 0.5)); this.lastEnd = r3(e + c.dur[this.k] / spd); return hit;
+      const L0 = { c: who.d.clips.length, p: who.d.phys.length, f: who.d.face.length, s: this.s.d.sounds.length, j: this.s.d.jolts.length };
+      if (o.ko) who.hit(hit, { from: this, force: o.force ?? 230, part: o.part || (high ? 'head' : 'upperChest'), tone: 0.22 }); else who.play(Math.max(0, hit - 0.06), o.react || (o.force > 150 ? 'hit-knockback' : high ? 'hit-head' : 'hit-chest'), { fadeIn: 0.06 }); who.feel(hit, 'pain', o.ko ? 6 : 1.2); if (o.sound !== false) { this.s.sound(Math.max(0, hit - 0.16), 'whoosh-1', { vol: 0.35 }); this.s.sound(hit, o.sound || (legs ? 'kick' : ['punch-1', 'punch-2', 'punch-3'][n % 3]), { vol: 0.9 }); if (o.ko) this.s.sound(hit + 0.75, 'body-fall', { vol: 0.8 }); } if (o.shake !== 0) this.s.shake(hit, o.shake ?? (o.ko ? 1.1 : 0.5));
+      // the blow is answered by physics at the touch itself, not at this scheduled moment: remember everything it set off
+      this.d.strikes.push({ id: id('s'), by: this.d.id, to: who.d.id, t: r3(e), hit, dur: r3(c.dur[this.k] / spd), clip: c.id, ko: !!o.ko, force: who.d.phys[L0.p]?.force ?? o.force ?? null, part: o.part || (high ? 'head' : 'upperChest'), vkId: who.d.clips[L0.c]?.id || null, physId: who.d.phys[L0.p]?.id || null, feelId: who.d.face[L0.f]?.id || null, sounds: this.s.d.sounds.slice(L0.s).map((x) => x.id), shakeId: this.s.d.jolts[L0.j]?.id || null });
+      this.lastEnd = r3(e + c.dur[this.k] / spd); return hit;
     }
+    /** Grabs somebody: comes near, takes hold of a limb with one hand and keeps hold as they move. Returns the end of the hold. */
+    grab(t, who, o = {}) {
+      t = T(t, 'grab'); if (typeof o === 'string') o = { part: o }; if (!isActor(who)) return fail('grab: مرّر الممثل الذي تريد إمساكه');
+      const part = o.part ? find('part', o.part)?.id || 'foreArmR' : 'foreArmR', hand = /^l/i.test(o.hand || 'R') ? 'L' : 'R', gap = o.stop ?? 0.72;
+      const far = dist(this.where(1e9), who.where(t)); const e = far > gap + 0.15 ? this.walk(t, who, { gait: o.gait || (far > 2.5 ? 'run' : 'walk_fast'), stop: gap, face: who }) : this.turn(t, who, 0.25);
+      if (o.clip) this.play(e, o.clip);
+      const dur = r3(o.until ? Math.max(0.3, o.until - e) : o.dur ?? 2.5);
+      this.d.grabs.push({ id: id('g'), t: r3(e), dur, by: who.d.id, hand, part, grip: o.grip ?? 0.85 });
+      this.s._to(e + dur); return r3(e + dur);
+    }
+    /** Lets go of whoever is being held. */
+    ungrab(t) { t = T(t, 'ungrab'); const g = [...this.d.grabs].reverse().find((x) => t >= x.t && t < x.t + x.dur); if (g) g.dur = r3(Math.max(0.1, t - g.t)); return t; }
     /** Bends bones by hand: { headY: … } in degrees [x, y, z], added to whatever is playing. */
     pose(t, bones = {}, o = {}) { t = T(t, 'pose'); const b = {}; for (const [k, e] of Object.entries(bones || {})) { if (e.length === 4) { b[k] = e; continue; } const [x, y, z] = e.map((q) => q * RAD / 2), c1 = Math.cos(x), c2 = Math.cos(y), c3 = Math.cos(z), s1 = Math.sin(x), s2 = Math.sin(y), s3 = Math.sin(z); b[k] = [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 + s1 * s2 * c3, c1 * c2 * c3 - s1 * s2 * s3].map((q) => +q.toFixed(5)); } if (!this.d.pose.length && t > 0.05 && !o.exact) this.d.pose.push({ id: id('b'), t: r3(Math.max(0, t - (o.ramp ?? 0.4))), b: {} }); this.d.pose.push({ id: id('b'), t, b, ...(o.lift ? { h: Array.isArray(o.lift) ? o.lift : [0, o.lift, 0] } : {}) }); this.s._to(t); return t; }
     _busy(k, a, b) { return this.d[k].some((x) => x.t < b - 0.25 && x.t + x.dur > a + 0.25); }
@@ -125,7 +141,7 @@
 
   // ---------- objects and lamps ----------
   class Prop {
-    constructor(s, name, asset, o = {}) { const m = find('prop', asset ?? name); this.s = s; this.size = (m?.size || [0.5, 0.5, 0.5]).map((x) => x * (o.scale || 1)); const r = o.rot ?? 0, on = isProp(o.on) && o.on; const p = o.at ? at(o.at) : on ? [on.d.p[0], null, on.d.p[2]] : [0, null, 0]; if (on) p[1] = on.top; this.d = { id: id('p'), name: String(name ?? m?.names[0] ?? asset), asset: m?.id, p, r: num(r) ? [0, +(r * RAD).toFixed(5), 0] : isActor(r) || isProp(r) ? [0, facing(r, p, 0), 0] : r.map((x) => +(x * RAD).toFixed(5)), s: o.scale || 1 }; }
+    constructor(s, name, asset, o = {}) { const m = find('prop', asset ?? name); this.s = s; this.size = (m?.size || [0.5, 0.5, 0.5]).map((x) => x * (o.scale || 1)); const r = o.rot ?? 0, on = isProp(o.on) && o.on; const p = o.at ? at(o.at) : on ? [on.d.p[0], null, on.d.p[2]] : [0, null, 0]; if (on) p[1] = on.top; this.d = { id: id('p'), name: String(name ?? m?.names[0] ?? asset), asset: m?.id, p, r: num(r) ? [0, +(r * RAD).toFixed(5), 0] : isActor(r) || isProp(r) ? [0, facing(r, p, 0), 0] : r.map((x) => +(x * RAD).toFixed(5)), s: o.scale || 1, ...(o.hardness !== undefined ? { hardness: clamp(o.hardness, 0, 1) } : {}) }; }
     _r() { return Math.min(this.size[0], this.size[2]) / 2; }
     /** Travels to a point in `dur` seconds. */
     move(t, to, dur = 1, o = {}) { t = T(t, 'prop.move'); const k = this.d.keys ||= [{ id: id('k'), t: 0, p: [...this.d.p], r: [...this.d.r] }], L = k[k.length - 1], q = at(to, t), r = o.rot === undefined ? [...L.r] : num(o.rot) ? [L.r[0], +(o.rot * RAD).toFixed(5), L.r[2]] : o.rot.map((x) => +(x * RAD).toFixed(5)); if (t - L.t > 0.02) k.push({ id: id('k'), t, p: [...L.p], r: [...L.r], ease: o.ease || 'smooth' }); else L.ease = o.ease || 'smooth'; k.push({ id: id('k'), t: r3(t + Math.max(0.02, dur)), p: q, r }); this.s._to(t + dur); return r3(t + dur); }
