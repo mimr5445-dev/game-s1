@@ -25,6 +25,7 @@ export const CHARACTERS = [
   C('Police_Male_03', 'الضابط', 'm', ['مهن', 'رجال'], 'زي الشرطة'),
   C('Fire_Male_03', 'رجل الإطفاء', 'm', ['مهن', 'رجال'], 'زي الإطفاء'),
   C('Military_Male_02', 'الجندي', 'm', ['مهن', 'رجال'], 'زي عسكري'),
+  { id: 'Cartoon_Soldier_01', name: 'بوريس', sex: 'm', tags: ['كرتون', 'رجال'], role: 'جندي كرتوني بقبعة روسية وشارب كثيف', url: `${BASE}characters/Cartoon_Soldier_01.glb`, thumb: `${BASE}thumbs/Cartoon_Soldier_01.webp`, source: 'شخصية أصلية مبنية للاستوديو' },
 ];
 
 export const CLIP_CATEGORIES = [
@@ -274,6 +275,11 @@ export const EXPRESSIONS = {
   disgusted: { name: 'مشمئز', w: { nosesneerleft: 1, nosesneerright: 0.6, mouthupperupleft: 0.9, mouthupperupright: 0.4, mouthshrugupper: 0.3, ...both('mouthfrown', 0.5), ...both('browdown', 0.4), ...both('eyesquint', 0.6) } },
   pain: { name: 'متألم', w: { ...both('browdown', 0.8), browinnerup: 0.4, ...both('eyesquint', 1), ...both('eyeblink', 0.55), ...both('nosesneer', 0.7), ...both('mouthstretch', 0.8), ...both('mouthupperup', 0.4), jawopen: 0.18 } },
   closed: { name: 'عينان مغمضتان', w: { ...both('eyeblink', 1) } },
+  worried: { name: 'قلق', w: { browinnerup: 1, ...both('browouterup', 0.75), ...both('eyewide', 0.55), ...both('mouthfrown', 0.7), mouthshruglower: 0.8, ...both('mouthlowerdown', 0.5) } },
+  suspicious: { name: 'شك وريبة', w: { browdownleft: 0.85, browdownright: 0.25, ...both('eyesquint', 0.55), eyewideleft: 0.25, ...both('mouthpress', 0.8) } },
+  smug: { name: 'مغرور', w: { eyesquintleft: 0.85, eyesquintright: 0.35, ...both('mouthpress', 0.55), ...both('browouterup', 0.3), mouthsmileleft: 0.3 } },
+  shouting: { name: 'يصرخ', w: { ...both('browdown', 1), ...both('eyewide', 0.7), jawopen: 0.55, ...both('mouthstretch', 0.7), ...both('mouthfrown', 0.35) } },
+  laugh: { name: 'يضحك بصوت', w: { ...both('mouthsmile', 1), ...both('eyesquint', 1), ...both('cheeksquint', 1), jawopen: 0.3, ...both('browouterup', 0.4) } },
 };
 
 export const LOOKS = {
