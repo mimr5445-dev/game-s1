@@ -1,0 +1,106 @@
+مصادر الأصول ورخصها — Asset credits and licences
+=================================================
+
+الشخصيات و64 حركة  |  Characters and 64 motions (characters/, anims/rocketbox-*)
+  Microsoft Rocketbox Avatar Library, Copyright (c) 2020 Microsoft. MIT License (licenses/Rocketbox-MIT.txt).
+  https://github.com/microsoft/Microsoft-Rocketbox
+  Converted with https://github.com/ch-bas/rocketbox-threejs (MIT).
+  Gonzalez-Franco M. et al. (2020), The Rocketbox Library and the Utility of Freely Available Rigged Avatars,
+  Frontiers in Virtual Reality 1:561558.
+  لا يعني استخدامها أن Microsoft تدعم هذا المشروع. Not affiliated with or endorsed by Microsoft.
+
+123 حركة إضافية  |  123 more motions (anims/motion-pack.glb)
+  Mesh2Motion, CC0 1.0 (licenses/Mesh2Motion-CC0.txt). https://github.com/Mesh2Motion/mesh2motion-app
+  Some of these clips derive from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu),
+  created with funding from NSF EIA-0196217.
+
+المدينة  |  City street (places/bistro.glb)
+  Amazon Lumberyard Bistro, Open Research Content Archive (ORCA), CC BY 4.0.
+  https://developer.nvidia.com/orca/amazon-lumberyard-bistro   https://creativecommons.org/licenses/by/4.0/
+  Geometry: https://github.com/zeux/niagara_bistro   Textures: https://github.com/Ludicon/bistro-gltf (MIT)
+  Changes: simplified geometry, smaller KTX2 textures, distant and very small objects removed.
+  عند نشر فيلم صُوّر في هذه المدينة اذكر: Amazon Lumberyard Bistro (ORCA), CC BY 4.0
+
+الأثاث والأغراض والخامات والمواقع المصوّرة  |  Props, textures and 360 locations (props/, textures/, hdri/)
+  Poly Haven, CC0 1.0. https://polyhaven.com/license
+  Changes: simplified, resized and recompressed.
+
+أصوات وموسيقى  |  Sounds and music (sounds/)
+  CC0 1.0 or public domain (licenses/Sounds-CC0.txt). Changes: trimmed, looped, levelled, re-encoded to Opus.
+  city: Robj1925/free-sfx-library: redeclipse-ambience/city_15.ogg
+  city-far: Robj1925/free-sfx-library: redeclipse-ambience/city_16.ogg
+  street: OpenGameArt: https://opengameart.org/content/misc-sfx-pack
+  crowd: OpenGameArt: https://opengameart.org/content/crowd-shoutingspeaking-ambience
+  murmur, fire, hum, knock, paper, thunder: constructive-io/media-engine-library-foley
+  birds: OpenGameArt: https://opengameart.org/content/ambient-bird-sounds
+  forest, desert: OpenGameArt: https://opengameart.org/content/superpowers-assets-sound-effects
+  night, clock, sip, breath-scared, laugh-m, scream, cough, yawn, shh, sniff, whistle: OpenGameArt: https://opengameart.org/content/sound-effects-pack
+  wind: OpenGameArt: https://opengameart.org/content/beansjam-mobile-soundpack-by-m1chiboi
+  eerie-wind: Robj1925/free-sfx-library: redeclipse-ambience/eerie_wind.ogg
+  rain, water: Robj1925/free-sfx-library: lavender-cc0-sounds/40-cc0-water-splash-slime-sfx
+  drips: Robj1925/free-sfx-library: redeclipse-ambience/water_drops.ogg
+  sea: OpenGameArt: https://opengameart.org/content/beach-ocean-waves
+  room: Robj1925/free-sfx-library: barty-motion-graphics/ambience
+  ominous: Robj1925/free-sfx-library: redeclipse-ambience/ominous.ogg
+  eerie: Robj1925/free-sfx-library: redeclipse-ambience/eerie_ambience.ogg
+  war: Robj1925/free-sfx-library: redeclipse-ambience/war_distant.ogg
+  step-stone-1, step-stone-2, step-stone-3, step-stone-4, step-sand-1, step-sand-2, step-sand-3, step-sand-4: OpenGameArt: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+  step-wood-1, step-wood-2, step-wood-3, step-wood-4, step-concrete-1, step-concrete-2, step-concrete-3, step-concrete-4, step-grass-1, step-grass-2, step-grass-3, step-grass-4, step-carpet-1, step-carpet-2, step-carpet-3, switch, punch-1, punch-2, punch-3: Robj1925/free-sfx-library: lavender-cc0-sounds/kenney_impactsounds
+  door-open, door-slam, splash: Robj1925/free-sfx-library: lavender-cc0-sounds/100-CC0-SFX
+  door-close, door-creak: Robj1925/free-sfx-library: lavender-cc0-sounds/kenney_rpgaudio
+  glass, wood-break, metal, crash, box-fall, rocks: Robj1925/free-sfx-library: lavender-cc0-sounds/75-cc0-breaking-falling-hit-sfx
+  cloth: OpenGameArt: https://opengameart.org/content/202-more-sound-effects
+  typing: Robj1925/free-sfx-library: barty-motion-graphics/typing
+  phone-ring: Robj1925/free-sfx-library: sfx-kit/phone
+  phone-msg, applause, clap, sting: Robj1925/free-sfx-library: soundkit/sfx
+  shutter: Robj1925/free-sfx-library: sfx-kit/mechanical
+  bell: OpenGameArt: https://opengameart.org/content/bell-dingschimes
+  siren: OpenGameArt: https://opengameart.org/content/sirens-and-alarm-noise
+  alarm: Robj1925/free-sfx-library: redeclipse-ambience/alarm.ogg
+  car-start: OpenGameArt: https://opengameart.org/content/car-engine-start-up-02
+  car-go: OpenGameArt: https://opengameart.org/content/car-acceleration
+  horse: OpenGameArt: https://opengameart.org/content/horse-trotting
+  dog: Robj1925/free-sfx-library: lavender-cc0-sounds/MissLavs Sounds
+  kick, body-fall: Robj1925/free-sfx-library: lavender-cc0-sounds/BB_Retail Therapy Sample Pack
+  whoosh-1, whoosh-2: OpenGameArt: https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+  sword: Robj1925/free-sfx-library: lavender-cc0-sounds/80-CC0-RPG-SFX
+  sword-hit: Robj1925/free-sfx-library: lavender-cc0-sounds/warfork-cc0
+  gunshot, rifle: OpenGameArt: https://opengameart.org/content/gunshot-sounds
+  silencer: OpenGameArt: https://opengameart.org/content/hollywood-style-pistol-silencer-sound-effect
+  reload: OpenGameArt: https://opengameart.org/content/gun-reload-lock-or-click-sound
+  explosion: Robj1925/free-sfx-library: lavender-cc0-sounds/50-cc0-sci-fi-sfx
+  heartbeat, heartbeat-fast: OpenGameArt: https://opengameart.org/content/heartbeat-sounds
+  breath-tired: OpenGameArt: https://opengameart.org/content/breathing-tired
+  gasp, sigh, laugh-f: OpenGameArt: https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs
+  yell-m: OpenGameArt: https://opengameart.org/content/male-gruntyelling-sounds
+  grunt-1, grunt-2: OpenGameArt: https://opengameart.org/content/80-cc0-creature-sfx
+  boom: Robj1925/free-sfx-library: barty-motion-graphics/impact
+  boom-deep, sub-drop, rumble: Robj1925/free-sfx-library: sfx-kit/booms-and-bass
+  riser, riser-2, rewind: Robj1925/free-sfx-library: barty-motion-graphics/riser
+  glitch: Robj1925/free-sfx-library: barty-motion-graphics/glitch
+  whoosh-cut: Robj1925/free-sfx-library: barty-motion-graphics/kit
+  sad-piano: OpenGameArt: https://opengameart.org/content/emotional-piano-0
+  lonely-piano: OpenGameArt: https://opengameart.org/content/haunting-piano
+  emotional: OpenGameArt: https://opengameart.org/content/emotional-orchestra
+  hope: OpenGameArt: https://opengameart.org/content/inspirational-cinematic-ambient-after-the-storm
+  epic: OpenGameArt: https://opengameart.org/content/epic-trial
+  legend: OpenGameArt: https://opengameart.org/content/a-legend-will-rise-orchestral
+  tragic: OpenGameArt: https://opengameart.org/content/gladiators-lament-epic-tragic-music
+  chase: OpenGameArt: https://opengameart.org/content/chase
+  fight: OpenGameArt: https://opengameart.org/content/intense-fight
+  desert-epic: OpenGameArt: https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0
+  oriental: OpenGameArt: https://opengameart.org/content/egyptian-meditation-music
+  horror: OpenGameArt: https://opengameart.org/content/ambient-horror-track-01
+  night-fear: OpenGameArt: https://opengameart.org/content/night-of-the-streets-horrorsuspense
+  tension: OpenGameArt: https://opengameart.org/content/midi-2-tension-songs
+  mystery: OpenGameArt: https://opengameart.org/content/cc0-mystery
+  detective: OpenGameArt: https://opengameart.org/content/detective-cucumber
+  jazz: OpenGameArt: https://opengameart.org/content/faster-jazz
+  comedy: OpenGameArt: https://opengameart.org/content/comedy-funny-background-song
+  happy: OpenGameArt: https://opengameart.org/content/happy-ukelele-island-surfing-theme
+  warm-guitar: OpenGameArt: https://opengameart.org/content/calm-fireplace-guitar-song
+  explosion is a mix of explosion, boom-deep and thunder.
+
+برمجيات  |  Software
+  three.js (MIT), Rapier (Apache-2.0), three-mesh-bvh (MIT), Mediabunny (MPL-2.0), Lucide icons (ISC),
+  IBM Plex Sans Arabic (SIL OFL 1.1).

@@ -1,3 +1,12 @@
 node_modules/
 dist/
 .DS_Store
+public/decoders/
+public/media.json
+/android/out/
+*.keystore
+*.keystore.pass
+*.apk
+# the ready-to-install app is kept here so it has a direct download link
+!/release/*.apk
+!/updates/*.apk

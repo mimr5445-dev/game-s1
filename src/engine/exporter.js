@@ -1,0 +1,15 @@
+// Frame-exact film export: every frame is evaluated, rendered and encoded, whatever the speed of the machine.
+import { SceneRuntime, QUALITY } from './scene.js';
+import { mix } from './audio.js';
+export async function exportFilm({ engine, project, scenes, width, height, fps, quality = 'final', blur = quality === 'final' ? 12 : 6, onProgress = () => {}, signal }) {
+  const mb = await import('mediabunny'); if (!('VideoEncoder' in window)) throw new Error('هذا المتصفح لا يدعم ترميز الفيديو. استخدم Chrome أو Edge أو Safari حديثاً.');
+  const canvas = engine.renderer.domElement; const px = width * height; const bitrate = Math.round(px * fps * (quality === 'final' ? 0.17 : 0.1)); const codec = await mb.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1', 'vp8'], { width, height, bitrate }); if (!codec) throw new Error('لا يوجد مرمّز فيديو متاح لهذه الدقة. جرّب دقة أقل.');
+  const mp4 = codec === 'avc' || codec === 'hevc' || codec === 'av1'; onProgress({ stage: 'الصوت', f: 0 }); const audio = await mix(scenes); const out = new mb.Output({ format: mp4 ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.WebMOutputFormat(), target: new mb.BufferTarget() });
+  const v = new mb.CanvasSource(canvas, { codec, bitrate, keyFrameInterval: 2 }); out.addVideoTrack(v, { frameRate: fps }); let as = null; if (audio) { const ac = await mb.getFirstEncodableAudioCodec(mp4 ? ['aac', 'opus'] : ['opus', 'vorbis'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 192000 }); if (ac) { as = new mb.AudioBufferSource({ codec: ac, bitrate: 192000 }); out.addAudioTrack(as); } }
+  const old = { w: canvas.width, h: canvas.height, pr: engine.renderer.getPixelRatio() }; engine.renderer.setPixelRatio(1); engine.renderer.setSize(width, height, false); const q = QUALITY[quality]; const total = scenes.reduce((a, s) => a + Math.max(1, Math.round(s.dur * fps)), 0); let done = 0; const start = performance.now();
+  try { await out.start(); if (as) await as.add(audio);
+    for (const s of scenes) { onProgress({ stage: `تحميل ${s.name}`, f: done / total }); const rt = new SceneRuntime(engine, s); try { await rt.sync(); await rt.settle?.(); await rt.ensurePhysics(); const n = Math.max(1, Math.round(s.dur * fps));
+      for (let i = 0; i < n; i++) { if (signal?.aborted) throw new DOMException('أُلغي', 'AbortError'); const t = i / fps; rt.picture(t, width, height, q, null, { blur, fps }); await v.add(done / fps, 1 / fps); done++; if (i % 3 === 0) { const el = (performance.now() - start) / 1000; onProgress({ stage: s.name, f: done / total, left: el / done * (total - done), done, total }); await new Promise((r) => setTimeout(r)); } } } finally { rt.dispose(); } }
+    onProgress({ stage: 'إنهاء الملف', f: 1 }); await out.finalize(); return { blob: new Blob([out.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' }), ext: mp4 ? 'mp4' : 'webm', codec, seconds: done / fps };
+  } catch (e) { try { await out.cancel(); } catch { /* not started */ } throw e; } finally { engine.renderer.setPixelRatio(old.pr); engine.renderer.setSize(old.w / old.pr, old.h / old.pr, false); }
+}
