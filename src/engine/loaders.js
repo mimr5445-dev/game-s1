@@ -24,13 +24,29 @@ export async function fitTextures(root, cap) { const seen = new Set(); root.trav
 const tl = new THREE.TextureLoader(); const tex = new Map();
 export function texture(url, { srgb = false, repeat = 1, aniso = 8 } = {}) { const k = url + repeat; if (!tex.has(k)) { const t = tl.load(url); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = aniso; tex.set(k, t); } return tex.get(k); }
 
+/** Many FBX exports (Blender/Sketchfab/Maya pipelines) carry materials whose opacity the loader
+ *  reads as 0, which makes the whole model invisible while still casting a shadow. A material
+ *  that is essentially fully transparent and has no alpha texture is restored to opaque. */
+function sanitizeMaterials(root) {
+  const seen = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (!m || seen.has(m)) continue;
+      seen.add(m);
+      if (m.opacity !== undefined && m.opacity < 0.02 && !m.alphaMap && !m.map) { m.opacity = 1; m.transparent = false; m.needsUpdate = true; }
+    }
+  });
+}
+
 /** Reads a model file the user picked. Returns {scene, animations}; FBX/OBJ/BVH decoders load on demand. */
 export async function parseFile(name, buffer) {
   const ext = name.split('.').pop().toLowerCase();
-  if (ext === 'glb' || ext === 'gltf' || ext === 'vrm') { const g = await gltf.parseAsync(buffer, ''); return { scene: g.scene, animations: g.animations, ext }; }
-  if (ext === 'fbx') { const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js'); const o = new FBXLoader().parse(buffer, ''); return { scene: o, animations: o.animations || [], ext }; }
-  if (ext === 'obj') { const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js'); return { scene: new OBJLoader().parse(new TextDecoder().decode(buffer)), animations: [], ext }; }
-  if (ext === 'bvh') { const { BVHLoader } = await import('three/addons/loaders/BVHLoader.js'); const r = new BVHLoader().parse(new TextDecoder().decode(buffer)); const g = new THREE.Group(); const b = r.skeleton.bones[0]; g.add(b); g.updateMatrixWorld(true); let lo = 0; b.traverse((o) => { lo = Math.min(lo, o.getWorldPosition(new THREE.Vector3()).y); }); b.position.y -= lo; r.clip.tracks.forEach((t) => { t.name = t.name.replace(/^\.bones\[(.+)\]/, '$1'); }); return { scene: g, animations: [r.clip], ext }; }
+  const done = (scene, animations) => { sanitizeMaterials(scene); return { scene, animations, ext }; };
+  if (ext === 'glb' || ext === 'gltf' || ext === 'vrm') { const g = await gltf.parseAsync(buffer, ''); return done(g.scene, g.animations); }
+  if (ext === 'fbx') { const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js'); const o = new FBXLoader().parse(buffer, ''); return done(o, o.animations || []); }
+  if (ext === 'obj') { const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js'); return done(new OBJLoader().parse(new TextDecoder().decode(buffer)), []); }
+  if (ext === 'bvh') { const { BVHLoader } = await import('three/addons/loaders/BVHLoader.js'); const r = new BVHLoader().parse(new TextDecoder().decode(buffer)); const g = new THREE.Group(); const b = r.skeleton.bones[0]; g.add(b); g.updateMatrixWorld(true); let lo = 0; b.traverse((o) => { lo = Math.min(lo, o.getWorldPosition(new THREE.Vector3()).y); }); b.position.y -= lo; r.clip.tracks.forEach((t) => { t.name = t.name.replace(/^\.bones\[(.+)\]/, '$1'); }); return done(g, [r.clip]); }
   throw new Error('صيغة غير مدعومة: ' + ext);
 }
 

@@ -33,7 +33,11 @@ export class CharacterModel {
     if (rig.nodes.length) rig.nodes.forEach((n) => bb.expandByPoint(rig.rest.get(n).p)); else bb.setFromObject(w);
     // height: skeleton span, a head taller than the head joint
     let h = bb.max.y - bb.min.y; const head = P('head'); if (head) h = (head.y - Math.min(P('toeL')?.y ?? 1e9, P('footL')?.y ?? 1e9, bb.min.y)) * 1.13;
+    // Degenerate rigs (no recognisable roles, collapsed spans) fall back to the geometry box,
+    // so the fit scale can never explode or vanish on odd imported files.
+    if (!isFinite(h) || h < 1e-4) { const gb = new THREE.Box3().setFromObject(w); const gh = gb.max.y - gb.min.y; if (isFinite(gh) && gh > 1e-4) h = gh; }
     let k = scale || 1; if (!scale) { if (h > 10) k = h > 60 && h < 400 ? 0.01 : 1.75 / h; else if (h < 0.4 || h > 3.2) k = 1.75 / Math.max(1e-6, h); }
+    if (!isFinite(k) || k <= 0) k = 1; else if (k > 1000) k = 1000;
     inner.scale.setScalar(k); const a = P('thighL'), b = P('thighR'); let turn = yaw; if (a && b) { const d = a.clone().sub(b); if (Math.hypot(d.x, d.z) > 1e-6) turn += -Math.atan2(-d.z, d.x); } inner.rotation.y = turn; w.updateMatrixWorld(true);
     rig = analyzeRig(w, this.overrides); const y = Math.min(...['toeL', 'toeR', 'footL', 'footR'].map((r) => rig.roles[r] ? rig.rest.get(rig.roles[r]).p.y : 1e9)); const box = new THREE.Box3(); w.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); box.expandByObject(o, false); } });
     const low = Number.isFinite(box.min.y) && y < 1e8 && Math.abs(box.min.y - y) < 0.25 ? box.min.y : y < 1e8 ? y - 0.02 : box.min.y; const hips = rig.roles.hips ? rig.rest.get(rig.roles.hips).p : V(); inner.position.set(-hips.x, -(Number.isFinite(low) ? low : 0), -hips.z); w.updateMatrixWorld(true); this.scale = k;
