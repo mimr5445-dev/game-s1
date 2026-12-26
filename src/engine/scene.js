@@ -6,6 +6,7 @@ import { initLoaders, loadShared, parseFile, unload, forget, fitTextures } from 
 import { buildPlace, cutaway, forgetEnvironments } from './stage.js';
 import { Post } from './post.js';
 import { applyDoll, bake, propFrame, solveContacts } from './physics.js';
+import { packs } from './packs.js';
 import { tier } from '../device.js';
 import { applyMoves, smearOf, mount, sway, story, ease, optics, transitionAt, TWO_INDEX, FORMATS } from './cinema.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -101,7 +102,7 @@ export class SceneRuntime {
     if (ref.k === 'actor') { const a = this.actors.get(ref.id); if (!a) return null; const r = ref.b || 'head'; const p = a.world(r) || a.group.position.clone().add(V(0, a.h * 0.9, 0)); if (r === 'head') p.y += 0.07 * (a.doc.scale || 1); return p; }
     if (ref.k === 'prop') { const p = this.props.get(ref.id); return p ? p.group.localToWorld(p.box.getCenter(V())) : null; } return null;
   }
-  key() { const strip = this.doc.actors.map((a) => [a.id, a.asset, a.marks, a.clips, a.idle, a.phys, a.scale, a.mass, a.hardness, a.pose, a.look, a.reach, a.grabs, a.strikes]); const pr = this.doc.props.map((p) => [p.id, p.p, p.r, p.s, p.hardness, p.dyn, p.attach, p.keys]); const has = this.doc.actors.some((a) => a.phys?.length || a.strikes?.length) || this.doc.props.some((p) => p.dyn); this.want = has ? JSON.stringify([strip, pr, this.doc.place, this.storyEnd]) : ''; if (!has) { this.phys = null; this.physKey = ''; } return this.want; }
+  key() { const strip = this.doc.actors.map((a) => [a.id, a.asset, a.marks, a.clips, a.idle, a.phys, a.scale, a.mass, a.hardness, a.pose, a.look, a.reach, a.grabs, a.strikes]); const pr = this.doc.props.map((p) => [p.id, p.p, p.r, p.s, p.hardness, p.dyn, p.attach, p.keys]); const has = this.doc.actors.some((a) => a.phys?.length || a.strikes?.length) || this.doc.props.some((p) => p.dyn); this.want = has ? JSON.stringify([strip, pr, this.doc.place, this.storyEnd, packs.signature()]) : ''; if (!has) { this.phys = null; this.physKey = ''; } return this.want; }
   /** Simulates again if anything that matters changed. */
   async ensurePhysics(onProgress) { if (!this.want || this.want === this.physKey) return false; if (this.baking) { await this.baking; return this.ensurePhysics(onProgress); } const k = this.want, had = this.baked?.find((x) => x[0] === k); if (had) { this.phys = had[1]; this.physKey = k; return true; } this.phys = null; this.baking = bake(this, onProgress).then((p) => { this.phys = p; this.physKey = k; this.baked = [[k, p], ...(this.baked || [])].slice(0, 3); }).catch((e) => { console.error('physics', e); this.physKey = k; }).finally(() => { this.baking = null; }); await this.baking; return true; }
   poseProp(p, t, raw) {

@@ -2,6 +2,7 @@
 import { h, put, btn, ib, icon, ask, F } from './dom.js';
 import { up, app, RELEASES, auto, versions, next, check, get, stop, install, drop } from '../update.js';
 import { HERE, canTurn, turn, turned } from '../device.js';
+import { physicsGuideDialog } from './physguide.js';
 
 const mb = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' م.ب' : Math.max(1, Math.round(n / 1e3)) + ' ك.ب';
 const day = (d) => d ? new Date(d + 'T00:00').toLocaleDateString('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -19,6 +20,7 @@ export class Settings {
   constructor(a) { this.a = a; this.list = h('div.versions'); this.top = h('div.vtop'); up.on = (w) => { if (w === 'tube') this.t?.set(); else this.draw(w); };
     a.show(this.el = h('div.home.settings', h('header.hometop', ib('arrow-right', 'رجوع', () => a.home()), h('b.brand', 'الإعدادات')),
       h('main', canTurn && h('section', h('h2', 'اتجاه الشاشة'), h('p.hint', 'الثابت لا يدور مهما حرّكت الهاتف.'), h('div.acts', this.way = h('div'))), h('section', h('h2', 'التحديثات'), app && h('p.hint', 'كل تحديث يُثبَّت في التطبيق نفسه، فلا يمسه مسح الملفات المؤقتة.'), this.top), h('section', this.list),
+        h('section', h('h2', 'فيزياء قابلة للبرمجة'), h('p.hint', 'استورد حزم فيزياء (.js) من قسم «حزم الفيزياء» في المكتبة لتعديل حركة العظام والسقوط والارتطام، أو حمّل الدليل وأعطه لأي نموذج ذكاء اصطناعي فيكتب لك حزمة جاهزة تماماً كما تريد.'), h('div.acts', btn('دليل تحسين الفيزياء للنماذج', 'book-open', () => physicsGuideDialog(), { cls: 'btn' }))),
         h('section', h('h2', 'اختصارات لوحة المفاتيح'), h('div.keyslist', KEYS.map(([k, d]) => h('div.krow', h('kbd', k), h('span', d))))),
         h('section.about', h('h2', 'عن التطبيق'), h('p', `الأفلام والملفات المستوردة محفوظة ${HERE} فقط، ولا يمسها تغيير الإصدار.`), h('p', h('a', { href: `${import.meta.env.BASE_URL}assets/CREDITS.txt`, target: '_blank' }, 'مصادر الشخصيات والأماكن ورخصها')))))); this.drawWay(); this.draw(); if (app && !up.checked) check(); }
   drawWay() { if (this.way) put(this.way, F.seg(turned(), [['lock', 'ثابت'], ['port', 'عمودي'], ['land', 'أفقي'], ['auto', 'يدور مع الهاتف']], (m) => { turn(m); this.drawWay(); }, 'اتجاه الشاشة')); }

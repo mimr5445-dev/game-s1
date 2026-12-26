@@ -1,6 +1,7 @@
 // Scene physics: articulated bodies with joint limits and muscle tone, plus rigid props. The whole take is simulated once
 // and stored, so scrubbing, playback and export all show exactly the same fall.
 import * as THREE from 'three';
+import { packs } from './packs.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 let R = null; export const loadPhysics = async () => { if (!R) { const m = await import('@dimforge/rapier3d-compat'); R = m.default || m; await R.init(); } return R; };
 const HZ = 120, REC = 60;
@@ -10,6 +11,8 @@ const HZ = 120, REC = 60;
 // Nothing may pass through anything: limbs are clamped out of other bodies, furniture and the
 // ground, and fast bodies carry CCD so they cannot tunnel through a surface between two steps.
 const HARD = (h) => { h = Math.min(1, Math.max(0, h ?? 0.4)); return { h, rest: 0.02 + h * h * 0.4, fric: 0.95 - h * 0.55, mass: 0.7 + h * 0.6 }; };
+// hardness with pack tunables applied (offset before the curve, friction/restitution scaled after)
+const hardOf = (actor, tun) => { const h0 = HARD((actor.doc.hardness ?? 0.4) + (tun?.hardnessOffset || 0)); return { ...h0, fric: h0.fric * (tun?.frictionScale || 1), rest: Math.min(1.2, h0.rest * (tun?.restitutionScale || 1)) }; };
 const r3 = (x) => +(+x).toFixed(3);
 
 // Capsule segments of a body for contact solving: [roleA, roleB, radius]. The limb pairs are the
@@ -19,7 +22,8 @@ const SEGS = [
   ['spine', 'neck', 0.15], ['neck', 'head', 0.11], ['head', null, 0.12], ['hips', null, 0.15],
   ...['L', 'R'].flatMap((S) => [['upperArm' + S, 'foreArm' + S, 0.055], ['foreArm' + S, 'hand' + S, 0.05], ['thigh' + S, 'calf' + S, 0.08], ['calf' + S, 'foot' + S, 0.06], ['foot' + S, 'toe' + S, 0.045]]),
 ];
-const segsOf = (a) => { const out = []; for (const [r1, r2, r] of SEGS) { const p = a.world(r1); if (!p) continue; const q = r2 ? a.world(r2) : p; if (!q) continue; out.push({ a: p.clone(), b: q.clone(), r, r1, r2 }); } return out; };
+const notifyContact = (rt, t, A, B, seg, o, dist, touch) => { if (!packs.has('contact')) return; packs.contact({ t: r3(t), a: { id: A.doc.id, name: A.doc.name, asset: A.doc.asset }, b: { id: B.doc.id, name: B.doc.name, asset: B.doc.asset }, segA: seg.r1, segB: o.r1, partA: partOfSeg(seg), partB: partOfSeg(o), dist: r3(dist), touch }); };
+const segsOf = (a) => { const rs = packs.tunables(packs.apiFor(a)).radiusScale || 1; const out = []; for (const [r1, r2, r] of SEGS) { const p = a.world(r1); if (!p) continue; const q = r2 ? a.world(r2) : p; if (!q) continue; out.push({ a: p.clone(), b: q.clone(), r: r * rs, r1, r2 }); } return out; };
 /** Which end of a segment IK can move, and through which chain: hands through the arm, feet through the leg. */
 const adjOf = (seg) => {
   const arm = (S) => ({ role: 'hand' + S, chain: ['upperArm' + S, 'foreArm' + S, 'hand' + S] });
@@ -97,9 +101,9 @@ export function solveContacts(rt, t, live = null) {
             if (grabPair(A, seg, B, o)) continue;
             const r = segSeg(seg.a, seg.b, o.a, o.b), rr = seg.r + o.r;
             if (r.d < rr) {
-              if (pass === 0) contacts.push({ a: A, b: B, segA: seg, segB: o, dist: r.d, touch: r.d <= rr + 0.02 });
+              if (pass === 0) { contacts.push({ a: A, b: B, segA: seg, segB: o, dist: r.d, touch: r.d <= rr + 0.02 }); notifyContact(rt, t, A, B, seg, o, r.d, r.d <= rr + 0.02); }
               push(r.d > 1e-6 ? r.c1.clone().sub(r.c2).normalize() : V(0, 1, 0), rr - r.d);
-            } else if (pass === 0 && r.d <= rr + 0.02) contacts.push({ a: A, b: B, segA: seg, segB: o, dist: r.d, touch: true });
+            } else if (pass === 0 && r.d <= rr + 0.12) { contacts.push({ a: A, b: B, segA: seg, segB: o, dist: r.d, touch: r.d <= rr + 0.02 }); notifyContact(rt, t, A, B, seg, o, r.d, r.d <= rr + 0.02); }
           }
         }
         for (const b of boxes) { if (Math.min(seg.a.x, seg.b.x) - seg.r > b.max.x || Math.max(seg.a.x, seg.b.x) + seg.r < b.min.x || Math.min(seg.a.y, seg.b.y) - seg.r > b.max.y || Math.max(seg.a.y, seg.b.y) + seg.r < b.min.y || Math.min(seg.a.z, seg.b.z) - seg.r > b.max.z || Math.max(seg.a.z, seg.b.z) + seg.r < b.min.z) continue; const r = segBox(seg.a, seg.b, b); if (r.d < seg.r) push(r.n, seg.r - r.d); }
@@ -122,20 +126,20 @@ const PARTS = [
 
 class Ragdoll {
   constructor(world, actor, bit, ev, prevPose) {
-    this.actor = actor; this.parts = []; const { rig } = actor, k = actor.h / 1.75 * (actor.doc.scale || 1), M = (actor.doc.mass || 72) * k * k * k; const by = {}; this.world = world; this.ev = ev; this.t0 = ev.t; const H = HARD(actor.doc.hardness);
+    this.actor = actor; this.parts = []; const { rig } = actor, k = actor.h / 1.75 * (actor.doc.scale || 1); const tun = packs.tunables(packs.apiFor(actor)); this.tun = tun; const M = (actor.doc.mass || 72) * k * k * k * (tun.massScale || 1); const by = {}; this.world = world; this.ev = ev; this.t0 = ev.t; const H = hardOf(actor, tun);
     const groups = (((1 << bit) << 16) | (0xffff & ~(1 << bit))) >>> 0; const W = (r) => rig.roles[r].getWorldPosition(V());
     for (const [role, end, r, share, par, lim, hinge] of PARTS) {
       let node = rig.roles[role]; if (role === 'upperChest' && !node) node = rig.roles.chest; if (!node) continue; const rest = rig.rest.get(node), wq = node.getWorldQuaternion(Q()), wp = node.getWorldPosition(V());
       const C = rig.canon[role] || new THREE.Quaternion(); const toFrame = rest.q.clone().invert().multiply(C); const fq = wq.clone().multiply(toFrame).normalize(); // anatomical frame now
       const parent = by[par] || by.hips || null; const mass = Math.max(0.35, M * share * H.mass);
       const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(wp.x, wp.y, wp.z).setRotation(fq).setAngularDamping(1.1).setLinearDamping(0.04).setCanSleep(true).setCcdEnabled(true));
-      const local = (p) => p.clone().sub(wp).applyQuaternion(fq.clone().invert()); let desc, c = V(), len = 0.1 * k; const rr = r * k;
+      const local = (p) => p.clone().sub(wp).applyQuaternion(fq.clone().invert()); let desc, c = V(), len = 0.1 * k; const rr = r * k * (tun.radiusScale || 1);
       if (role === 'hips') { const l = rig.roles.thighL ? local(W('thighL')) : V(0.09, 0, 0), g = rig.roles.thighR ? local(W('thighR')) : V(-0.09, 0, 0); c = l.clone().add(g).multiplyScalar(0.5).add(V(0, 0.02 * k, 0)); desc = R.ColliderDesc.capsule(0.065 * k, rr).setRotation(Q().setFromUnitVectors(V(0, 1, 0), l.sub(g).normalize())); len = 0.3 * k; }
       else if (role === 'head') { const u = V(0, 1, 0).applyQuaternion(wq.clone().multiply(rest.q.clone().invert())); c = local(wp.clone().addScaledVector(u, 0.085 * k)); desc = R.ColliderDesc.ball(rr); len = 0.2 * k; }
       else if (role === 'upperChest') { const nk = rig.roles.neck ? local(W('neck')) : V(0, 0.2 * k, 0); c = nk.clone().multiplyScalar(0.5); desc = R.ColliderDesc.capsule(0.07 * k, rr).setRotation(Q().setFromUnitVectors(V(0, 1, 0), V(1, 0, 0))); len = 0.3 * k; }
       else { const e = rig.roles[end] ? local(W(end)) : V(0, 0.12 * k, 0); len = Math.max(0.05, e.length()); c = e.clone().multiplyScalar(0.5); desc = R.ColliderDesc.capsule(Math.max(0.01, len / 2 - rr * 0.6), rr).setRotation(Q().setFromUnitVectors(V(0, 1, 0), e.normalize())); }
       world.createCollider(desc.setTranslation(c.x, c.y, c.z).setMass(mass).setFriction(H.fric).setRestitution(H.rest).setCollisionGroups(groups), b);
-      const p = { role, node, b, back: toFrame.clone().invert(), parent, lim, hinge, I: ['hips', 'upperChest', 'head'].includes(role) ? V(1, 1, 1).multiplyScalar(mass * rr * rr * 0.45) : V(mass * (len * len / 12 + rr * rr * 0.3), mass * rr * rr * 0.5, mass * (len * len / 12 + rr * rr * 0.3)), mass };
+      const p = { role, node, b, back: toFrame.clone().invert(), parent, lim: lim * (tun.jointScale || 1), hinge: hinge ? [hinge[0] * (tun.jointScale || 1), hinge[1] * (tun.jointScale || 1)] : hinge, I: ['hips', 'upperChest', 'head'].includes(role) ? V(1, 1, 1).multiplyScalar(mass * rr * rr * 0.45) : V(mass * (len * len / 12 + rr * rr * 0.3), mass * rr * rr * 0.5, mass * (len * len / 12 + rr * rr * 0.3)), mass };
       if (parent) {
         const pb = parent.b, a1 = wp.clone().sub(V().copy(pb.translation())).applyQuaternion(Q().copy(pb.rotation()).invert()); const j = world.createImpulseJoint(R.JointData.spherical(a1, V()), pb, b, true); j.setContactsEnabled(false);
         const rel = Q().copy(pb.rotation()).invert().multiply(fq); p.start = rel.clone(); const pr = rig.rest.get(parent.node), pf = pr.q.clone().multiply(parent.back.clone().invert()), cf = rest.q.clone().multiply(toFrame); p.neutral = pf.invert().multiply(cf); if (role.startsWith('upperArm')) p.neutral.premultiply(Q()); // arms open from the rest pose
@@ -149,7 +153,7 @@ class Ragdoll {
     this.frames = []; this.by = by;
   }
   step(t) {
-    const x = t - this.t0, tone = (this.ev.tone ?? 0.35), fade = Math.exp(-x * (3.2 - 2.4 * tone)); const iq = Q(), wq = Q(), pq = Q(), rel = Q(), err = Q(), v = V(), tgt = Q(), a = V(), b = V();
+    const x = t - this.t0, tone = (this.ev.tone ?? 0.35) * (this.tun?.toneScale || 1), fade = Math.exp(-x * (3.2 - 2.4 * tone)); const iq = Q(), wq = Q(), pq = Q(), rel = Q(), err = Q(), v = V(), tgt = Q(), a = V(), b = V();
     for (const p of this.parts) {
       if (!p.parent) continue; const cb = p.b, pb = p.parent.b; wq.copy(cb.rotation()); pq.copy(pb.rotation()); rel.copy(pq).invert().multiply(wq); iq.copy(wq).invert(); a.copy(cb.angvel()); b.copy(pb.angvel()); a.sub(b); let w = 0;
       if (p.hinge) { const th = clampAngle(2 * Math.atan2(rel.x, rel.w)), c = Math.min(p.hinge[1], Math.max(p.hinge[0], th)); tgt.set(Math.sin(c / 2), 0, 0, Math.cos(c / 2)).multiply(p.twist); w = 30; }
@@ -203,7 +207,7 @@ function resolveStrikes(rt) {
       const hl = Math.hypot(dir.x, dir.z); if (hl > 1e-4) { dir.x /= hl; dir.z /= hl; }
       dir.y = Math.min(0.3, Math.max(0.05, dir.y)) + 0.08; // outward along the limb's travel, never straight up
       ph.dir = [r3(dir.x), r3(dir.y), r3(dir.z)]; ph.local = false; ph.part = partOfSeg(found.o);
-      ph.force = r3((s.force ?? ph.force ?? 230) * Math.min(1.25, Math.max(0.55, sp / 6)));
+      ph.force = r3((s.force ?? ph.force ?? 230) * Math.min(1.25, Math.max(0.55, sp / 6)) * packs.strike({ t: r3(found.t), by: { id: A.doc.id, name: A.doc.name, asset: A.doc.asset }, to: { id: B.doc.id, name: B.doc.name, asset: B.doc.asset }, part: ph.part, force: s.force ?? ph.force ?? 230, speed: r3(sp) }));
     }
     if (!found) { const m = `ضربة على «${B.doc.name}» لم تلامس الجسم في نافذة الحركة؛ بقي توقيتها كما هو`; rt.errors?.push(m); console.warn(m); }
   }
@@ -225,7 +229,7 @@ export async function bake(rt, onProgress) {
     const HP = HARD(p.doc.hardness ?? (p.meta.ball ? 0.8 : 0.55)); const b = world.createRigidBody((d ? R.RigidBodyDesc.dynamic() : R.RigidBodyDesc.fixed()).setTranslation(w.x, w.y + (d ? 0.004 : 0), w.z).setRotation(q).setCcdEnabled(true)); c.setFriction(p.meta.ball ? 0.4 : HP.fric).setRestitution(p.meta.ball ? 0.6 : HP.rest); if (d) c.setMass((d.mass || p.meta.mass || 5) * HP.mass); world.createCollider(c, b); if (d) { props.set(p.doc.id, { t0: d.t || 0, frames: [], b, p, on: false }); b.setEnabled(false); } }
   // everybody still acting pushes with solid limbs
   const kin = []; const near = [...rt.actors.values()].filter((a) => a.human && spots.some((s) => s.distanceTo(a.group.position) < 12)); let bit = 1;
-  for (const a of near) { const bodies = []; const H = HARD(a.doc.hardness); const gr = (((1 << (bit % 15)) << 16) | (0xffff & ~(1 << (bit % 15)))) >>> 0; for (const [ro, end, r] of [['spine', 'neck', 0.15], ['thighL', 'calfL', 0.08], ['calfL', 'footL', 0.06], ['thighR', 'calfR', 0.08], ['calfR', 'footR', 0.06], ['foreArmL', 'handL', 0.05], ['foreArmR', 'handR', 0.05], ['footL', 'toeL', 0.045], ['footR', 'toeR', 0.045]]) { if (!a.rig.roles[ro] || !a.rig.roles[end]) continue; const p = a.world(ro), q = a.world(end); const b = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setCcdEnabled(true).setTranslation((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)); world.createCollider(R.ColliderDesc.capsule(p.distanceTo(q) / 2, r).setCollisionGroups(gr).setFriction(H.fric).setRestitution(H.rest), b); bodies.push([b, ro, end]); } kin.push({ a, bodies, bit: bit % 15, prev: new Map(), dead: false }); bit++; }
+  for (const a of near) { const bodies = []; const H = hardOf(a, packs.tunables(packs.apiFor(a))); const gr = (((1 << (bit % 15)) << 16) | (0xffff & ~(1 << (bit % 15)))) >>> 0; for (const [ro, end, r] of [['spine', 'neck', 0.15], ['thighL', 'calfL', 0.08], ['calfL', 'footL', 0.06], ['thighR', 'calfR', 0.08], ['calfR', 'footR', 0.06], ['foreArmL', 'handL', 0.05], ['foreArmR', 'handR', 0.05], ['footL', 'toeL', 0.045], ['footR', 'toeR', 0.045]]) { if (!a.rig.roles[ro] || !a.rig.roles[end]) continue; const p = a.world(ro), q = a.world(end); const b = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setCcdEnabled(true).setTranslation((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)); world.createCollider(R.ColliderDesc.capsule(p.distanceTo(q) / 2, r).setCollisionGroups(gr).setFriction(H.fric).setRestitution(H.rest), b); bodies.push([b, ro, end]); } kin.push({ a, bodies, bit: bit % 15, prev: new Map(), dead: false }); bit++; }
   const end = Math.min(rt.storyEnd, t0 + 40), steps = Math.ceil((end - t0) * HZ); const dolls = []; const ratio = HZ / REC; let clock = performance.now();
   for (let i = 0; i <= steps; i++) {
     const t = t0 + i / HZ;

@@ -5,6 +5,7 @@ import { analyzeRig, FINGERS } from './rig.js';
 import { clipFor, clipReady, sample, wrap, Pose, solveLimb } from './clips.js';
 import { CLIP, EXPRESSIONS } from './catalog.js';
 import { visemesAt } from './lipsync.js';
+import { packs } from './packs.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const clamp = THREE.MathUtils.clamp, smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -155,7 +156,7 @@ export class Actor {
     const keys = doc.pose; if (keys?.length) this.manual(keys, t);
     this.write(pose); this.fingers(doc, t); g.updateMatrixWorld(true);
     if (!st.noIK) { if (doc.feet !== false && env.ground) this.plant(env.ground, loco); this.gaze(t, env); this.reach(t, env); }
-    this.face(t); env.physics?.(this, t); return pose;
+    this.face(t); if (this.human) packs.poseAll(this, t, env); env.physics?.(this, t); return pose;
   }
   chain(O, a, b) { const y = O.yaw + a.end.yaw - b.start.yaw; const e = V(a.end.p.x, 0, a.end.p.z).applyAxisAngle(UP, O.yaw).add(O.p), s = V(b.start.p.x, 0, b.start.p.z).applyAxisAngle(UP, y); return { p: e.sub(s), yaw: y }; }
   offsetPose(pose, O, clip) { const i = pose.idx.get(this.rig.roles.hips) * 4; pose.p.applyMatrix4(clip.toRoot).applyAxisAngle(UP, O.yaw).add(O.p).applyMatrix4(clip.toRootInv); const pq = Q().setFromRotationMatrix(clip.toRoot).normalize(); const q = Q().fromArray(pose.q, i).premultiply(pq).premultiply(Q().setFromAxisAngle(UP, O.yaw)).premultiply(pq.invert()); q.normalize().toArray(pose.q, i); }

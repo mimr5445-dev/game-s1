@@ -2,6 +2,7 @@
 import { h, put, btn, modal, F, save, toast, time } from './dom.js';
 import { exportFilm } from '../engine/exporter.js';
 import { store, uid, clone } from '../store.js';
+import { packs } from '../engine/packs.js';
 import { phone, awake } from '../device.js';
 import { codeDialog } from './code.js';
 
@@ -17,8 +18,8 @@ export function exportDialog(ed) {
 const MAGIC = 'FILMSTUDIO1';
 /** One file: a header with the project, then the imported files it uses. */
 export async function saveProject(p) {
-  const ids = new Set(); for (const s of p.scenes) { ids.add(s.place.id); s.actors.forEach((a) => { ids.add(a.asset); (a.lines || []).forEach((l) => l.audio && ids.add(l.audio)); (a.clips || []).forEach((c) => ids.add(c.clip.split('#')[0])); }); s.props.forEach((x) => ids.add(x.asset)); s.sounds.forEach((x) => ids.add(x.audio)); } const all = (await store.assets()).filter((a) => ids.has(a.id)); const head = new TextEncoder().encode(JSON.stringify({ project: p, assets: all.map(({ blob, ...a }) => ({ ...a, size: blob.size, type: blob.type })) })); const n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, head.length); const done = await save(new Blob([MAGIC, n, head, ...all.map((a) => a.blob)]), `${p.title}.film`); if (!phone) toast('حُفظ ملف المشروع', 'ok'); return done;
+  const ids = new Set(); for (const s of p.scenes) { ids.add(s.place.id); s.actors.forEach((a) => { ids.add(a.asset); (a.lines || []).forEach((l) => l.audio && ids.add(l.audio)); (a.clips || []).forEach((c) => ids.add(c.clip.split('#')[0])); }); s.props.forEach((x) => ids.add(x.asset)); s.sounds.forEach((x) => ids.add(x.audio)); } const all = (await store.assets()).filter((a) => ids.has(a.id)); p.packs = packs.records(); const head = new TextEncoder().encode(JSON.stringify({ project: p, assets: all.map(({ blob, ...a }) => ({ ...a, size: blob.size, type: blob.type })) })); const n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, head.length); const done = await save(new Blob([MAGIC, n, head, ...all.map((a) => a.blob)]), `${p.title}.film`); if (!phone) toast('حُفظ ملف المشروع', 'ok'); return done;
 }
 export async function openProject(file) {
-  const L = MAGIC.length; if (await file.slice(0, L).text() !== MAGIC) throw new Error('هذا ليس ملف مشروع من الاستوديو'); const n = new DataView(await file.slice(L, L + 4).arrayBuffer()).getUint32(0); const { project, assets } = JSON.parse(await file.slice(L + 4, L + 4 + n).text()); let at = L + 4 + n; for (const { size, type, ...a } of assets) { await store.saveAsset({ ...a, blob: new File([file.slice(at, at + size)], a.name, { type }) }); at += size; } const have = (await store.projects()).some((x) => x.id === project.id); if (have) { project.id = uid('f'); project.title += ' (مستورد)'; } project.updated = Date.now(); await store.saveProject(project); return project;
+  const L = MAGIC.length; if (await file.slice(0, L).text() !== MAGIC) throw new Error('هذا ليس ملف مشروع من الاستوديو'); const n = new DataView(await file.slice(L, L + 4).arrayBuffer()).getUint32(0); const { project, assets } = JSON.parse(await file.slice(L + 4, L + 4 + n).text()); let at = L + 4 + n; for (const { size, type, ...a } of assets) { await store.saveAsset({ ...a, blob: new File([file.slice(at, at + size)], a.name, { type }) }); at += size; } const have = (await store.projects()).some((x) => x.id === project.id); if (have) { project.id = uid('f'); project.title += ' (مستورد)'; } project.updated = Date.now(); await store.saveProject(project); packs.adopt(project.packs); return project;
 }
